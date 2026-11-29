@@ -1,0 +1,22 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+venv/
+env/
+ENV/
+.conda/
+# Local conversation context and reference documents
+SESSION_HANDOFF.txt
+AGENTS.md
+*.pdf
+docs/
+tmp/
+data/
+runs/
+checkpoints/
+*.pt
+*.pth
+*.onnx
