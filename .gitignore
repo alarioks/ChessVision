@@ -10,7 +10,6 @@ ENV/
 .conda/
 # Local conversation context and reference documents
 SESSION_HANDOFF.txt
-AGENTS.md
 *.pdf
 docs/
 tmp/
