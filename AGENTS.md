@@ -1,16 +1,19 @@
 # Project collaboration
 
-Build a chess-vision system that records physical chess games as PGN, in small,
-understandable stages.
+Build an original, research-driven chess-vision system that records physical chess
+games as PGN, in small, understandable stages. Analyse published approaches, compare
+them, and design improvements backed by our own measurements. See README.md and
+PLAN.md; PLAN.md holds the roadmap, design decisions, reading list and checklist.
+
 The owner is comfortable with Python and basic ML. Explain design decisions,
 tensor shapes, failure modes and experimental evidence concisely. Answer tangents,
-then reconnect them to the current implementation checkpoint. See README.md.
+then reconnect them to the current checkpoint in PLAN.md.
 
 The owner writes the implementation; the assistant acts as tutor and reviewer.
 Give concise explanations, hints and one practical task at a time. Do not edit
 implementation files or provide complete solutions unless explicitly requested.
 When asked to check work, read the code and run reasonable checks without silently
-fixing it. Keep exercises connected to the project's implementation milestones.
+fixing it. Keep exercises connected to the milestones in PLAN.md.
 
 The final application must capture images and run model inference, move tracking
 and PGN export on the Raspberry Pi 5 (8 GB) itself, with no Mac/cloud dependency
@@ -18,9 +21,8 @@ at runtime. Measure Pi performance early; distinguish full reference models
 from any smaller or quantized deployment variant.
 
 Storage is a primary constraint. The M4 has only about 14 GiB free and is for
-editing/tiny lessons. The planned main environment and data location is the M1's
-Asahi Linux partition (approximately 73 GB free, verified from user-provided
-filesystem output). Do not install
+editing/tiny lessons. The main environment and data location is the M1's
+Asahi Linux partition (approximately 137 GB free, verified with df). Do not install
 ML stacks or download datasets/weights onto the M4 by default. Check the actual
 target environment before dependency installation or large downloads.
 
