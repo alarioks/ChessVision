@@ -2,7 +2,6 @@
 
 A research-driven chess-vision system that records a physical chess game as a PGN, running entirely on a Raspberry Pi 5.
 
-**The full roadmap, design decisions, reading list and progress checklist are in [PLAN.md](PLAN.md).**
 
 ## What is different from prior work
 
@@ -31,9 +30,9 @@ A photograph gives piece placement. Full FEN also requires information such as w
 
 ## Current status
 
-Done: evaluation lesson, square bounds and cropping, real image loading, manual and ArUco perspective warps, 64 square crops (`lessons/01`–`06`). Design decisions for the full system are recorded in [PLAN.md](PLAN.md).
+Done: evaluation lesson, square bounds and cropping, real image loading, manual and ArUco perspective warps, 64 square crops (`lessons/01`–`06`).
 
-Next: Step 2 in PLAN.md (skim the main papers), then Step 3 (measure model speed on the Pi) and Step 4 (camera stand). No vision model has been trained yet.
+Next: model speed measurements on the Pi and the camera stand with a locked board position. No vision model has been trained yet. Paper comparisons and design challenges are in [literature/matrix.md](literature/matrix.md).
 
 ```sh
 python3 lessons/01_evaluation.py

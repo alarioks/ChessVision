@@ -3,7 +3,8 @@
 Build an original, research-driven chess-vision system that records physical chess
 games as PGN, in small, understandable stages. Analyse published approaches, compare
 them, and design improvements backed by our own measurements. See README.md and
-PLAN.md; PLAN.md holds the roadmap, design decisions, reading list and checklist.
+PLAN.md; PLAN.md (local only, ignored by Git) holds the step-by-step tasks, design
+decisions, reading list and checklist.
 
 The owner is comfortable with Python and basic ML. Explain design decisions,
 tensor shapes, failure modes and experimental evidence concisely. Answer tangents,

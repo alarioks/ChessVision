@@ -26,3 +26,5 @@ lessons/crops/
 data/
 runs/
 checkpoints/
+# Personal working plan (local only)
+PLAN.md
