@@ -16,6 +16,13 @@ tmp/
 data/
 runs/
 checkpoints/
+/papers/
 *.pt
 *.pth
 *.onnx
+*.png
+*.jpg
+lessons/crops/
+data/
+runs/
+checkpoints/

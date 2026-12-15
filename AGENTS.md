@@ -13,7 +13,7 @@ The owner writes the implementation; the assistant acts as tutor and reviewer.
 Give concise explanations, hints and one practical task at a time. Do not edit
 implementation files or provide complete solutions unless explicitly requested.
 When asked to check work, read the code and run reasonable checks without silently
-fixing it. Keep exercises connected to the milestones in PLAN.md.
+fixing it. Keep exercises connected to the steps in PLAN.md.
 
 The final application must capture images and run model inference, move tracking
 and PGN export on the Raspberry Pi 5 (8 GB) itself, with no Mac/cloud dependency

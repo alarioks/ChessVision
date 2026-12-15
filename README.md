@@ -21,7 +21,7 @@ These are design hypotheses. None of them is claimed as an improvement until mea
 ## Pipeline
 
 ```text
-overhead camera → locked homography (ArUco) → 64 crops (a1–h8)
+camera (overhead or angled) → locked homography + camera pose (ArUco) → 64 squares + 3D box crops
   → motion gate → lighting-corrected per-square change detection
   → models on changed squares → legal-move scoring → trusted game state
   → periodic occupancy check / recovery → PGN
@@ -33,7 +33,7 @@ A photograph gives piece placement. Full FEN also requires information such as w
 
 Done: evaluation lesson, square bounds and cropping, real image loading, manual and ArUco perspective warps, 64 square crops (`lessons/01`–`06`). Design decisions for the full system are recorded in [PLAN.md](PLAN.md).
 
-Next: literature skim (R0), then the Pi feasibility benchmark (M0) and the overhead camera rig (M1). No vision model has been trained yet.
+Next: Step 2 in PLAN.md (skim the main papers), then Step 3 (measure model speed on the Pi) and Step 4 (camera stand). No vision model has been trained yet.
 
 ```sh
 python3 lessons/01_evaluation.py
