@@ -29,4 +29,6 @@ checkpoints/
 # Personal working plan (local only)
 PLAN.md
 !results/*.png
+!results/step-3-pi-benchmark/
+!results/step-3-pi-benchmark/*.png
 .vscode/

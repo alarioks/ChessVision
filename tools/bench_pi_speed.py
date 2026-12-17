@@ -48,7 +48,10 @@ def parse_args():
         "--engines", nargs="+", choices=["torch", "onnx"], default=["torch", "onnx"],
     )
     parser.add_argument("--seconds", type=float, default=30, help="Seconds per setting.")
-    parser.add_argument("--out", default="results/pi_speed.csv", help="Output CSV path.")
+    parser.add_argument(
+        "--out", default="results/step-3-pi-benchmark/pi_speed.csv",
+        help="Output CSV path.",
+    )
     parser.add_argument("--soak", type=float, default=0, help="Heat-test duration in seconds; 0 disables it.")
     parser.add_argument("--soak-interval", type=float, default=10, help="Seconds per heat-test sample interval.")
     parser.add_argument(
