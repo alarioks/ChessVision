@@ -2,7 +2,9 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from chessvision.config import MARKER_LAYOUT
+from chessvision.config import (
+    BOARD_MM, BORDER_PX, MARKER_CORNERS_MM, MARKER_LAYOUT, SQUARE_MM, SQUARE_PX,
+)
 
 IMAGE_PATH = Path(__file__).parent / "../results/synthetic_view.png"
 
@@ -21,6 +23,31 @@ def detect_markers(image: np.ndarray) -> dict[int, np.ndarray]:
             if marker_id in MARKER_LAYOUT:
                 markers[int(marker_id)] = points.reshape(4, 2).astype(np.float32, copy=False)
     return markers
+
+
+def mm_to_warp_px(points_mm: np.ndarray) -> np.ndarray:
+    """Map board millimetres (y up) to straightened image pixels (y down)."""
+    points = np.array(points_mm, dtype=np.float32, copy=True)
+    points[..., 1] = BOARD_MM - points[..., 1]
+    return BORDER_PX + points * (SQUARE_PX / SQUARE_MM)
+
+
+def compute_homography(markers: dict[int, np.ndarray]) -> tuple[np.ndarray, float]:
+    """Return the camera-to-board transform and mean error in warped pixels."""
+    missing = MARKER_CORNERS_MM.keys() - markers.keys()
+    if missing:
+        raise ValueError(f"Missing marker IDs: {sorted(missing)}")
+
+    image_points = np.vstack([markers[i] for i in MARKER_CORNERS_MM])
+    warp_points = mm_to_warp_px(np.vstack(list(MARKER_CORNERS_MM.values())))
+    H, _ = cv2.findHomography(image_points, warp_points)
+    if H is None or not np.isfinite(H).all():
+        raise ValueError("Cannot estimate board transform from marker corners")
+
+    projected = cv2.perspectiveTransform(image_points[None], H)[0]
+    errors = np.linalg.norm(projected - warp_points, axis=1)
+    return H, float(errors.mean())
+
 
 if __name__ == "__main__":
     image = cv2.imread(str(IMAGE_PATH))

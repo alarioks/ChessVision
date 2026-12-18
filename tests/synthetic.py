@@ -45,18 +45,28 @@ def make_flat_board(px_per_mm: float = 4):
     return page, mm_to_flat_px
 
 
-def fake_camera_view(flat, H_true, size):
+def fake_camera_view(flat, H_true, size, supersample=4):
     """Project the flat image into a camera frame of size (width, height)."""
-    return cv2.warpPerspective(flat, H_true, size, borderValue=180)
+    if not isinstance(supersample, int) or supersample < 1:
+        raise ValueError("supersample must be a positive integer")
+    if supersample == 1:
+        return cv2.warpPerspective(flat, H_true, size, borderValue=180)
+
+    # Align each output pixel centre with the centre of its block of samples.
+    offset = (supersample - 1) / 2
+    scale = np.array([[supersample, 0, offset], [0, supersample, offset], [0, 0, 1]])
+    large_size = (size[0] * supersample, size[1] * supersample)
+    large = cv2.warpPerspective(flat, scale @ H_true, large_size, borderValue=180)
+    return cv2.resize(large, size, interpolation=cv2.INTER_AREA)
 
 
-def make_synthetic_view():
+def make_synthetic_view(supersample=4):
     """Return an angled grayscale image and its marker corners in camera pixels."""
     flat, mm_to_flat_px = make_flat_board()
     board_mm = [(0, BOARD_MM), (BOARD_MM, BOARD_MM), (BOARD_MM, 0), (0, 0)]
     target = np.float32([(220, 150), (820, 115), (880, 660), (140, 695)])
     H_true = cv2.getPerspectiveTransform(mm_to_flat_px(board_mm), target)
-    view = fake_camera_view(flat, H_true, (1024, 800))
+    view = fake_camera_view(flat, H_true, (1024, 800), supersample)
     corners = {}
     for marker_id, points_mm in MARKER_CORNERS_MM.items():
         flat_points = mm_to_flat_px(points_mm)
@@ -65,8 +75,9 @@ def make_synthetic_view():
 
 
 if __name__ == "__main__":
-    image, _ = make_synthetic_view()
-    path = Path("results/synthetic_view.png")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    if not cv2.imwrite(str(path), image):
-        raise OSError(f"Could not save {path}")
+    Path("results").mkdir(exist_ok=True)
+    for factor, filename in [(1, "synthetic_view_1x.png"), (4, "synthetic_view.png")]:
+        image, _ = make_synthetic_view(factor)
+        path = Path("results") / filename
+        if not cv2.imwrite(str(path), image):
+            raise OSError(f"Could not save {path}")
