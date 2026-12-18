@@ -1,8 +1,44 @@
+import numpy as np
+
+
 SQUARE_PX = 100
 BORDER_PX = 50
 WARP_SIZE = 900
+SQUARE_MM = 50
+BOARD_MM = 8 * SQUARE_MM
+MARKER_MM = 30
+MARKER_GAP_MM = 10
+KING_HEIGHT_MM = 45
+MARKER_LAYOUT = {0: "a8", 1: "h8", 2: "h1", 3: "a1"}
+
 
 CLASSES = ["empty", "P", "N", "B", "R", "Q", "K", "p", "n", "b", "r", "q", "k"]
+
+
+def marker_corners_mm() -> dict[int, np.ndarray]:
+    """Return each upright marker's corners in board millimetres, in OpenCV order."""
+    corners = {}
+    for marker_id, position in MARKER_LAYOUT.items():
+        file, rank = position
+        # The bottom-left corner of a1 is the origin. Board y increases upwards.
+        x0 = -MARKER_GAP_MM - MARKER_MM if file == "a" else BOARD_MM + MARKER_GAP_MM
+        y0 = -MARKER_GAP_MM - MARKER_MM if rank == "1" else BOARD_MM + MARKER_GAP_MM
+        x1 = x0 + MARKER_MM
+        y1 = y0 + MARKER_MM
+
+        corners[marker_id] = np.array(
+            [
+                (x0, y1),  # Top-left
+                (x1, y1),  # Top-right
+                (x1, y0),  # Bottom-right
+                (x0, y0),  # Bottom-left
+            ],
+            dtype=np.float32,
+        )
+    return corners
+
+
+MARKER_CORNERS_MM = marker_corners_mm()
 
 
 def square_name(index: int) -> str:
