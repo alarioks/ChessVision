@@ -11,7 +11,7 @@ The [4× view](synthetic_view.png) met both targets with the same detector.
 | 4 | 0.200 | 0.297 | 0/16 | 0.276 |
 
 For each factor 1–4, call `make_synthetic_view(supersample=factor)` in
-[the generator](../tests/synthetic.py). OpenCV 5.1.0 projected the same flat board
+[the generator](../../tests/synthetic.py). OpenCV 5.1.0 projected the same flat board
 at each scale. At 4× it rendered 4096 × 3200 and area-averaged each 4 × 4 block
 to one pixel. All outputs share the same 1024 × 800 geometry and reference points.
 
@@ -26,5 +26,7 @@ The original view still fails both marker accuracy targets. These measurements
 cover one simulated perspective. Real camera accuracy needs the physical board
 checks in Steps 4.7 and 4.10.
 
-Run `python -m tests.synthetic` to recreate the two PNGs and
+The measurements and PNGs above used `SQUARE_MM = 50` at commit `679a871`.
+The current 55 mm setting changes the marker size relative to the playing area.
+With the original measurements, run `python -m tests.synthetic` to recreate the two PNGs and
 `python -m pytest tests/test_board.py -v` to check alignment and rotation.

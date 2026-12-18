@@ -75,9 +75,10 @@ def make_synthetic_view(supersample=4):
 
 
 if __name__ == "__main__":
-    Path("results").mkdir(exist_ok=True)
+    output_dir = Path("results/step-4-board-geometry")
+    output_dir.mkdir(parents=True, exist_ok=True)
     for factor, filename in [(1, "synthetic_view_1x.png"), (4, "synthetic_view.png")]:
         image, _ = make_synthetic_view(factor)
-        path = Path("results") / filename
+        path = output_dir / filename
         if not cv2.imwrite(str(path), image):
             raise OSError(f"Could not save {path}")

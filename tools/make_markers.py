@@ -12,7 +12,7 @@ PAGE_HEIGHT_PX = 3508
 DPI = 300
 MARKER_SIZE_MM = 30
 MARKER_SIZE_PX = round(MARKER_SIZE_MM / 25.4 * DPI)  # 354 px
-OUTPUT_PATH = Path("results/markers_a4_300dpi.png")
+OUTPUT_PATH = Path("results/step-4-board-geometry/markers_a4_300dpi.png")
 
 
 def make_page() -> np.ndarray:

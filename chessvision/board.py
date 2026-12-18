@@ -6,7 +6,7 @@ from chessvision.config import (
     BOARD_MM, BORDER_PX, MARKER_CORNERS_MM, MARKER_LAYOUT, SQUARE_MM, SQUARE_PX,
 )
 
-IMAGE_PATH = Path(__file__).parent / "../results/synthetic_view.png"
+IMAGE_PATH = Path(__file__).resolve().parents[1] / "results/step-4-board-geometry/synthetic_view.png"
 
 def detect_markers(image: np.ndarray) -> dict[int, np.ndarray]:
     """Return detected board markers by ID, each with four (x, y) image corners."""
