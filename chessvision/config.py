@@ -1,10 +1,14 @@
 import numpy as np
 
 
-SQUARE_PX = 100
-BORDER_PX = 50
-WARP_SIZE = 900
-SQUARE_MM = 50
+# Final straightened image. Its scale is SQUARE_PX / SQUARE_MM (currently 2 px/mm).
+SQUARE_PX = 100  # Side of each square in the warped image.
+BORDER_PX = 50  # Margin on each side of the playing area.
+WARP_SIZE = 900  # 8 * SQUARE_PX + 2 * BORDER_PX
+
+# Physical board measurements in millimetres. In tests/synthetic.py, make_flat_board()
+# draws the same board at 4 px/mm by default, so a 50 mm square starts at 200 px.
+SQUARE_MM = 55
 BOARD_MM = 8 * SQUARE_MM
 MARKER_MM = 30
 MARKER_GAP_MM = 10
