@@ -53,3 +53,31 @@ def test_missing_marker_prevents_board_transform():
     del markers[3]
     with pytest.raises(ValueError, match="Missing marker IDs"):
         compute_homography(markers)
+
+
+def test_lock_recovers_camera_pose_from_rendered_board():
+    from chessvision.board import lock
+    from chessvision.config import BOARD_MM
+    from tests.synthetic import fake_camera_view, make_flat_board
+
+    flat, mm_to_flat = make_flat_board()
+    xy = np.float32([[0, 0], [BOARD_MM, 0], [BOARD_MM, BOARD_MM], [0, BOARD_MM]])
+    xyz = np.column_stack((xy, np.zeros(4)))
+    K = np.array([[1200., 0., 512.], [0., 1200., 400.], [0., 0., 1.]])
+    dist = np.zeros(5)
+    # Point the camera 30 degrees from vertical, towards the centre of the board.
+    rvec = np.array([np.deg2rad(150), 0., 0.])
+    rotation = cv2.Rodrigues(rvec)[0]
+    tvec = np.array([0., 0., 960.]) - rotation @ [BOARD_MM / 2, BOARD_MM / 2, 0.]
+    image_xy = cv2.projectPoints(xyz, rvec, tvec, K, dist)[0].reshape(4, 2)
+    H = cv2.getPerspectiveTransform(mm_to_flat(xy), image_xy.astype(np.float32))
+    frame = fake_camera_view(flat, H, (1024, 800))
+    # Shift two observations equally in opposite directions and include one outlier.
+    offsets = [-1, 0, 1, 0, 12]
+    frames = (np.roll(frame, dx, axis=1) for dx in offsets)
+    board = lock(frames, K, dist)
+    assert board["height_mm"] == pytest.approx(960 * np.cos(np.deg2rad(30)), abs=3)
+    assert board["tilt_deg"] == pytest.approx(30, abs=0.3)
+    assert board["pose_error_px"] < 1
+    assert board["homography_error_warp_px"] < 1
+    assert board["jitter_px"] == pytest.approx(1, abs=0.05)

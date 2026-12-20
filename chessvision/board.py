@@ -1,3 +1,4 @@
+from collections.abc import Iterable
 from pathlib import Path
 import cv2
 import numpy as np
@@ -47,6 +48,69 @@ def compute_homography(markers: dict[int, np.ndarray]) -> tuple[np.ndarray, floa
     projected = cv2.perspectiveTransform(image_points[None], H)[0]
     errors = np.linalg.norm(projected - warp_points, axis=1)
     return H, float(errors.mean())
+
+
+def lock(frames: Iterable[np.ndarray], K: np.ndarray, dist: np.ndarray) -> dict:
+    """Estimate a fixed board transform and camera pose from a stationary sequence."""
+    observations = {marker_id: [] for marker_id in MARKER_CORNERS_MM}
+    for frame in frames:
+        for marker_id, corners in detect_markers(frame).items():
+            observations[marker_id].append(corners)
+
+    median_corners = {}
+    corner_jitter = {}
+    for marker_id, samples in observations.items():
+        if len(samples) < 3:
+            raise ValueError(f"Marker {marker_id} appeared in only {len(samples)} frames. "
+                             "Keep all four markers visible and retry.")
+        median = np.median(samples, axis=0)
+        median_corners[marker_id] = median
+        # Each distance is in camera pixels, one per observation and corner.
+        distances = np.linalg.norm(np.asarray(samples) - median, axis=2)
+        corner_jitter[marker_id] = np.median(distances, axis=0)
+
+    H, warp_error = compute_homography(median_corners)
+    board_xy = np.vstack(list(MARKER_CORNERS_MM.values()))
+    object_points = np.column_stack((board_xy, np.zeros(len(board_xy))))
+    image_points = np.vstack(list(median_corners.values())).astype(np.float64)
+    K = np.asarray(K, dtype=np.float64)
+    dist = np.asarray(dist, dtype=np.float64)
+    ok, rvec, tvec = cv2.solvePnP(object_points, image_points, K, dist,
+                                   flags=cv2.SOLVEPNP_IPPE)
+    if not ok or not np.isfinite(rvec).all() or not np.isfinite(tvec).all():
+        raise ValueError("Cannot estimate the camera pose from the detected corners")
+
+    rotation = cv2.Rodrigues(rvec)[0]
+    centre_mm = (-rotation.T @ tvec).ravel()
+    if centre_mm[2] <= 0:
+        raise ValueError("Estimated camera is below the board. Check marker placement.")
+    # The third row of R is the camera's viewing direction in board coordinates.
+    tilt_deg = np.degrees(np.arccos(np.clip(-rotation[2, 2], -1, 1)))
+    projected, _ = cv2.projectPoints(object_points, rvec, tvec, K, dist)
+    pose_error = np.linalg.norm(projected.reshape(-1, 2) - image_points, axis=1).mean()
+
+    return {
+        "H": H.tolist(), "rvec": rvec.ravel().tolist(), "tvec": tvec.ravel().tolist(),
+        "camera_centre_mm": centre_mm.tolist(), "height_mm": float(centre_mm[2]),
+        "tilt_deg": float(tilt_deg), "homography_error_warp_px": warp_error,
+        "pose_error_px": float(pose_error),
+        "median_corners": {i: v.tolist() for i, v in median_corners.items()},
+        "corner_jitter_px": {i: v.tolist() for i, v in corner_jitter.items()},
+        "jitter_px": float(np.median(list(corner_jitter.values()))),
+        "observations_per_marker": {i: len(v) for i, v in observations.items()},
+    }
+
+
+def check_bump(image, locked):
+    """Return movement and mean corner displacement in camera pixels."""
+    markers = detect_markers(image)
+    if MARKER_CORNERS_MM.keys() - markers.keys():
+        return False, None
+    # JSON stores the numeric marker IDs as strings.
+    reference = {int(i): corners for i, corners in locked["median_corners"].items()}
+    offsets = np.vstack([markers[i] - reference[i] for i in MARKER_CORNERS_MM])
+    distance = float(np.linalg.norm(offsets, axis=1).mean())
+    return distance > max(1.0, 3 * locked["jitter_px"]), distance
 
 
 if __name__ == "__main__":
