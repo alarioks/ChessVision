@@ -1,0 +1,6 @@
+outs:
+- md5: ebc11f8c83805c6129756b290420d69d.dir
+  size: 6319352
+  nfiles: 4
+  hash: md5
+  path: m1-legacy

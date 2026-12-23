@@ -1,0 +1,36 @@
+{
+  "capture_revision": "unknown",
+  "captured_at": "unknown",
+  "files": {
+    "camera/check.png": [
+      2851881,
+      "1e8b0d5b093b71e5b77db3c6d42ddd0e940afb97edb36c9fcaf07fe5a1278dfc"
+    ],
+    "camera/intrinsics.json": [
+      433,
+      "d27482ecbcae949915c14da6c45a287d1327cb0d0d8683d69ee240a06e492fe0"
+    ],
+    "marker-drift-20261222-182343.csv": [
+      11788,
+      "c0a7c5798badb0e70678e5d19bec8c38b2634ad1524b73a337ffe94792bcbc45"
+    ],
+    "pi-settings.patch": [
+      927,
+      "71fbf873b844b4108e7163f3431358fcfcf2563cb8b8b3281d2be5ea24c59436"
+    ],
+    "source-revision.txt": [
+      41,
+      "cb644c86b4cb73398fe27d83012850f0ab06ddbedd621855cb2a536d096e2e3a"
+    ],
+    "stillness-20261222-181031.csv": [
+      8327,
+      "c8071dadd7030fc02defa93b5b6da02a300de69b5d4abe415b62d91fc01b5266"
+    ]
+  },
+  "path": "data/experiments/pi-field-20261222",
+  "settings": [
+    "camera/intrinsics.json"
+  ],
+  "source": "pi",
+  "status": "imported"
+}
