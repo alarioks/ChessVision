@@ -42,6 +42,29 @@ The residual exceeds the 1 px target. Verify each marker's horizontal and
 vertical offsets and height relative to the playing surface. Evaluate the Pi
 camera separately: these phone photos cannot establish a Pi lens error.
 
+## Pi photo replay: measured geometry
+
+The M4 read the original Pi photos from `data/setup/specs-30deg/` over SSH
+and ran `detect_markers` and `compute_homography` on each image separately.
+The replay used 38 mm squares, 30 mm markers and an assumed uniform 5 mm gap.
+These are single-image fits, not the original multi-frame lock or pose errors.
+
+| Photo | Markers detected | Mean corner error (warped px) |
+|---|---:|---:|
+| starting.png | 4/4 | 4.401 |
+| middlegame.png | 4/4 | 4.693 |
+| Mean | | 4.547 |
+
+Both exceed the 1 warped px target. Similar errors on phone and Pi photos
+are consistent with a shared geometry discrepancy but do not establish its
+cause. The reported gaps are approximate and the replay assumes the original
+marker placement matched the measurements.
+
+Next: test Pi lens distortion with ChArUco. The current homography fit uses
+raw marker coordinates, so changing the lens profile alone cannot change this
+metric. Compare raw and undistorted corner fits on these same images, and
+assess pose and crop containment separately.
+
 ## Bump check
 
 Pi session `20261222-1714` (estimated tilt 41.60 degrees, lock jitter 0.111 camera px, alarm threshold 1 camera px): all 600 still checks raised alarms; 0 skipped. After an unmeasured nudge, `moved=True` with mean displacement 9.842 camera px from the saved lock. The still test failed. The output did not record pre-nudge displacement magnitudes, so the change attributable to the nudge is unknown. Sensitivity to a 1 mm shift remains unverified.
