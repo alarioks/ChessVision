@@ -22,13 +22,25 @@ For each angle, record the marker visibility count out of 50 and the number of v
 
 ## Phone-photo grid checks (Step 4.7)
 
-`tools.show_board --grid --names` reported the following mean reprojection errors. These are phone-photo geometry checks, not the later Pi camera setup measurements.
+Replayed the same three originals in `data/phone_tests` using `detect_markers`
+and `compute_homography`. Each value averages the 16 marker-corner errors
+in warped pixels (100 px per square). The existing grid images predate this replay.
 
-| View | Mean reprojection error (warped px) |
-|---|---:|
-| Overhead | 12.491 |
-| 30° (approximate) | 12.699 |
-| 45° (approximate) | 12.659 |
+| View | Original geometry | Measured geometry |
+|---|---:|---:|
+| Overhead | 12.491 | 4.156 |
+| 30° (approximate) | 12.699 | 4.066 |
+| 45° (approximate) | 12.659 | 4.129 |
+| Mean | 12.616 | 4.117 |
+
+Changing the square size from 55 to 38 mm and the uniform marker gap from
+10 to 5 mm reduced mean error by 67.4%. Marker sides remained 30 mm.
+The grid spans 304 mm (8 x 38), distinct from the 305 mm overall board.
+The 80 mm king height affects crops, not this calculation.
+
+The residual exceeds the 1 px target. Verify each marker's horizontal and
+vertical offsets and height relative to the playing surface. Evaluate the Pi
+camera separately: these phone photos cannot establish a Pi lens error.
 
 ## Bump check
 
