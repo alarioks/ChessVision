@@ -13,7 +13,7 @@ from tools.make_markers import DPI, PAGE_WIDTH_PX, PAGE_HEIGHT_PX
 
 SQUARE_MM = 25
 COLUMNS, ROWS = 7, 10
-RESULTS = Path("results/step-4-board-geometry")
+RESULTS = Path("results/step-4-board-geometry/print-targets")
 PROFILE = Path("data/camera/intrinsics.json")
 
 

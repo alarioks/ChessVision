@@ -39,5 +39,9 @@ PLAN.md
 !results/*.png
 !results/step-3-pi-benchmark/
 !results/step-3-pi-benchmark/*.png
-!results/step-4-board-geometry/*.png
+!results/step-4-board-geometry/print-targets/*.png
+!results/step-4-board-geometry/synthetic/*.png
+!results/step-4-board-geometry/lesson/*.png
+!results/step-4-board-geometry/phone-grid/*.png
+!results/step-4-board-geometry/camera-setup/*.png
 .vscode/

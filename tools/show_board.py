@@ -22,7 +22,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--board", type=Path, help="Locked board.json for this camera position")
     parser.add_argument("--intrinsics", type=Path, default=Path("data/camera/intrinsics.json"))
     parser.add_argument("--mosaic", type=Path,
-                        default=Path("results/step-4-board-geometry/box_crops.png"))
+                        default=Path("results/step-4-board-geometry/camera-setup/box_crops.png"))
     args = parser.parse_args()
     if args.boxes and (args.board is None or args.grid or args.names):
         parser.error("--boxes requires --board and uses the original camera view. "

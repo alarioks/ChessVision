@@ -64,7 +64,7 @@ Mac replay using the ArUco centre and tape patch measured 0.18 px for the still 
 
 ## Conditional lens calibration
 
-Print `charuco_a4_300dpi.png` on A4 at actual size and mount it flat. Seven squares should span 175 mm. If boxes miss pieces near the edges or errors stay well above 1 px, check the board measurements and marker placement, then test calibration. Use 15–25 distinct Pi images with the target tilted and distributed across the frame, keeping focus and resolution consistent with the board sessions.
+Print [the ChArUco sheet](../print-targets/charuco_a4_300dpi.png) on A4 at actual size and mount it flat. Seven squares should span 175 mm. If boxes miss pieces near the edges or errors stay well above 1 px, check the board measurements and marker placement, then test calibration. Use 15–25 distinct Pi images with the target tilted and distributed across the frame, keeping focus and resolution consistent with the board sessions.
 
 ```sh
 python -m tools.calibrate_camera capture data/calibration/views
