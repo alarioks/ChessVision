@@ -42,6 +42,9 @@ python3 lessons/02_crop_pixels.py
 
 ## Hardware and storage
 
+See the [experiment storage guide](storage/README.md) for machine setup, versioning,
+selective restoration, and the [initial migration record](storage/migration.md).
+
 - **Main environment and data:** M1 running Fedora Asahi Remix 44, ~137 GB free, 7.3 GiB RAM, Python 3.14.8 (owner-reported). Begin with CPU experiments; do not assume PyTorch MPS acceleration works under Asahi Linux.
 - **M4 Mac:** 16 GB RAM, ~14 GiB free. Editing and tiny dependency-free lessons only; no ML environments, datasets, weights or training caches by default.
 - **Raspberry Pi 5 (8 GB):** camera capture, inference, move tracking and PGN export must run on the Pi. No Mac or cloud at runtime. Training happens elsewhere; the Pi needs only the trained weights and runtime. Use Picamera2 with locked exposure, white balance and focus.

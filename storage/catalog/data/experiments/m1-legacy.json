@@ -1,0 +1,28 @@
+{
+  "capture_revision": "unknown",
+  "captured_at": "unknown",
+  "files": {
+    "camera/intrinsics.json": [
+      433,
+      "d27482ecbcae949915c14da6c45a287d1327cb0d0d8683d69ee240a06e492fe0"
+    ],
+    "check.png": [
+      2639008,
+      "539e50572f5b418f7da78e7642fa540f2f7b7450c3b49709126ea8fdd1ad1d6b"
+    ],
+    "phone_tests/angled_view.png": [
+      1586007,
+      "59eaa7e28c5d9029a6787f3f7076489eaa96bb41b23b3d0fcf7ee4b076f50d4f"
+    ],
+    "phone_tests/top_view.png": [
+      2093904,
+      "0f45c4a703fc855ca420f2c12121cda66c9382ab95c994f5a5475cca6220934c"
+    ]
+  },
+  "path": "data/experiments/m1-legacy",
+  "settings": [
+    "camera/intrinsics.json"
+  ],
+  "source": "m1",
+  "status": "imported"
+}

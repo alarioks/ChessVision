@@ -1,0 +1,18 @@
+{
+  "capture_revision": "unknown",
+  "captured_at": "2026-12-22T18:37:53",
+  "files": {
+    "after.png": [
+      4477254,
+      "56133eec3ffd3733f5a1ed2db245430ccb6d0d4833d09778a2e8ae7ad6c04317"
+    ],
+    "before.png": [
+      4417624,
+      "7735fb49e3982b591f46199a6199c98679f8d69299f21f023e232fa1fd2b3a2f"
+    ]
+  },
+  "path": "results/step-4-board-geometry/tape-nudge-20261222-183753",
+  "settings": [],
+  "source": "pi",
+  "status": "imported"
+}

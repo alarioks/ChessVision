@@ -1,0 +1,6 @@
+outs:
+- md5: c7e071dca72b2fdb2004a7a4dfe7c8d3.dir
+  size: 28397404
+  nfiles: 10
+  hash: md5
+  path: specs-30deg

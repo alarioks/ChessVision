@@ -1,0 +1,21 @@
+{
+  "capture_revision": "unknown",
+  "captured_at": "unknown",
+  "files": {
+    "board.json": [
+      2608,
+      "2df3a748032bca035b4b4ef78e100c39a7ee3131fa2951c12ebdebb884751bca"
+    ],
+    "camera.json": [
+      176,
+      "eb4380cc750982342626b250e9fe15c28537999692e13b36d402742d9cf4a1e1"
+    ]
+  },
+  "path": "data/sessions/20261222-1737",
+  "settings": [
+    "board.json",
+    "camera.json"
+  ],
+  "source": "pi",
+  "status": "imported"
+}

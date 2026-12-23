@@ -1,0 +1,18 @@
+{
+  "capture_revision": "unknown",
+  "captured_at": "2026-12-22T18:33:02",
+  "files": {
+    "end.png": [
+      4453936,
+      "b78451f4526f6afb0e4d77eaabcdbba1569d31df0910778ead223cb09e4b7afa"
+    ],
+    "start.png": [
+      4518442,
+      "0d70dab748c394cf90b262bef8e86fd57ffb9dfc2c4287c584bd47ae31640fb9"
+    ]
+  },
+  "path": "results/step-4-board-geometry/tape-drift-20261222-183302",
+  "settings": [],
+  "source": "pi",
+  "status": "imported"
+}
