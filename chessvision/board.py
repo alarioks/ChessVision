@@ -110,7 +110,7 @@ def check_bump(image, locked):
     reference = {int(i): corners for i, corners in locked["median_corners"].items()}
     offsets = np.vstack([markers[i] - reference[i] for i in MARKER_CORNERS_MM])
     distance = float(np.linalg.norm(offsets, axis=1).mean())
-    return distance > max(1.0, 3 * locked["jitter_px"]), distance
+    return distance > max(2.5, 3 * locked["jitter_px"]), distance
 
 
 if __name__ == "__main__":
