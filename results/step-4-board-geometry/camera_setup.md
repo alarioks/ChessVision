@@ -17,16 +17,50 @@ For each angle, record the marker visibility count out of 50 and the number of v
 | Position | Four markers / 50 | Pairs / 49 | Locked difference | Per-frame difference | Warp / pose error (px) | Measured / estimated height (mm) | Pieces clipped or obscured (starting / middlegame) |
 |---|---|---|---|---|---|---|---|
 | Overhead | pending | | | | | | |
-| 30° | pending | | | | | | |
+| 30° (approximate) | 49 | 48 | 1.519963 | 1.524954 | pending | | Final crops: d8 crown touches top edge in both positions; e8 fits in starting position. |
 | 45° | pending | | | | | | |
+
+## Phone-photo grid checks (Step 4.7)
+
+`tools.show_board --grid --names` reported the following mean reprojection errors. These are phone-photo geometry checks, not the later Pi camera setup measurements.
+
+| View | Mean reprojection error (warped px) |
+|---|---:|
+| Overhead | 12.491 |
+| 30° (approximate) | 12.699 |
+| 45° (approximate) | 12.659 |
 
 ## Bump check
 
-With the last setup still in place, run `python -m tools.check_bump data/setup/specs-45deg/board.json`. Record still alarms, skipped checks and displacement after a measured 1 mm nudge. The targets are zero still alarms with all 600 checks observable and a detected nudge.
+Pi session `20261222-1714` (estimated tilt 41.60 degrees, lock jitter 0.111 camera px, alarm threshold 1 camera px): all 600 still checks raised alarms; 0 skipped. After an unmeasured nudge, `moved=True` with mean displacement 9.842 camera px from the saved lock. The still test failed. The output did not record pre-nudge displacement magnitudes, so the change attributable to the nudge is unknown. Sensitivity to a 1 mm shift remains unverified.
+
+Pi session `20261222-1731`: a separate one-frame startup check measured 0.325 camera px against a 1.000 px threshold. In the subsequent ten-minute run, all 352 observable still checks raised alarms and 248 checks were skipped. The post-nudge frame lacked at least one required marker (`moved=False`, displacement `None`), so the nudge outcome was unobservable. Neither run met the stillness target.
+
+Follow-up visibility check: marker 0 was detected in 6/20 frames with the a8 rook in place and 20/20 after removing it. Markers 1-3 were each detected in 20/20 during the first sample.
+
+With the rook off, session `20261222-1756` had 0.230 camera px lock jitter and a 1.000 camera px alarm threshold. A separate 20-second still check produced 20 alarms and zero skips. Mean corner displacement from the saved lock rose from 1.049 px at 1 s to 1.738 px at 20 s. The cause of the drift is unresolved.
+
+A paired-reference check found a 2.685 camera px offset between the saved lock and a fresh median reference. At four successive checks about 5 s apart, mean displacements (saved / fresh, camera px) were 2.767 / 0.274, 2.683 / 0.282, 2.635 / 0.350, and 2.564 / 0.411. The same frames exceeded the 1 px threshold against the saved lock and stayed below it against the fresh reference. The source of the offset and ten-minute stability with a fresh reference remain unverified.
+
+With the camera kept open and the a8 rook removed, the mean corner displacement from a fresh median reference was 0.239 camera px before the nudge and 3.036 camera px afterward. At the 1.000 px threshold the alarm changed from false to true. The physical nudge was unmeasured. This short trial leaves ten-minute stillness and sensitivity to a measured 1 mm shift unverified.
+
+Continuous-camera stillness test (`data/sessions/stillness-20261222-181031.csv` on the Pi): with the a8 rook off, all 30 reference frames and all 600 checks had all four markers. At a fixed 1.000 camera px threshold, 539/600 still checks raised alarms (89.8%). There were 5 alarms in minute 1, 54 in minute 2, and 60 in each remaining minute. Keeping the camera open did not resolve the persistent displacement. Its physical cause is undetermined.
+
+Two-minute still run (`marker-drift-20261222-182343.csv`): all four markers were visible in 120/120 checks. Averaging the four logged mean corner distances gave 3 alarms above 1 px; the maximum was 1.114 px at 30 s. Across frames, the per-frame mean translation accounted for 87.1% of the summed squared marker-centre displacement. This describes common motion in the image; the physical cause remains unresolved.
+
+Table-reference comparison (`tape-drift-20261222-183302`, two frames 120 s apart): subpixel correlation of grayscale patches gave start-to-end shifts (right, down) of (-0.18, +0.66) camera px for the tape and (-0.28, +0.60) for the a8 marker. Their relative displacement was about 0.12 px. Smaller patches and reversing the match gave similar estimates. The table and nearby board marker shared most of their observed shift; these endpoints do not identify the cause or capture motion between frames.
+
+Deliberate unmeasured nudge (`tape-nudge-20261222-183753`): matched patches shifted (-0.38, +0.27) camera px for the table tape and (-3.02, -0.82) for a8 (right, down). Subtracting the tape shift gave a relative displacement of 2.85 px, compared with 0.12 px for the still pair. Smaller patches and reverse matching agreed. This comparison covers one still pair and one nudge of unknown physical size.
+
+Fresh ten-minute trial at the experimental 2.500 camera px threshold, with the camera kept open: 298 alarms, 0 skipped, 600 checked. Peak still displacement was 4.105 px. The unmeasured nudge registered 10.479 px and triggered an alarm. The stillness target failed on fresh data despite zero alarms when replaying the earlier still recording at 2.5 px.
 
 ## Decision for recording
 
-Pending physical evidence. Choose the angle(s) using marker visibility, crop fit and occluded squares. Record whether the locked warp reduced frame-to-frame differences.
+Use the tested 30° setup and specification lens profile as the provisional recording baseline. Its locked and per-frame still differences were nearly identical. A normal a8 rook can obscure marker 0. Crop containment on d8 remains borderline even at the final 75 mm setting. Overhead and 45° full crop comparisons, measured board geometry and the final lens decision remain open.
+
+The optional field command `python -m tools.check_bump --table-roi 474 572 75 62` uses the tape coordinates from the saved 2304 x 1296 view. After reframing, choose a fresh patch entirely on the tape. The command requires visible marker 0 at startup. It measures local movement at a8 relative to the tape, skips missing observations, and latches one event after three consecutive shifts above 1 px. This local measurement may miss a rotation about a8; absolute camera alignment is a separate check.
+
+Mac replay using the ArUco centre and tape patch measured 0.18 px for the still pair and 2.80 px for the nudge pair. Repeating the nudge endpoint exercised the event latch. The two photos per pair do not measure a ten-minute live false-alarm rate or sensitivity to a measured 1 mm nudge.
 
 ## Conditional lens calibration
 

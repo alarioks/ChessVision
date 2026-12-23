@@ -17,6 +17,13 @@ flowchart LR
   GitHub -->|code| Pi
 ```
 
+## Current home setup
+
+Use ~/ChessVision on M1. The Desktop checkout is the older working copy.
+In chessvision-infra the M1 and Pi windows attach to persistent remote sessions.
+On Pi the tmux launcher is ~/.local/bin/tmux. The default DVC remote is m1.
+See [migration status](migration.md) for the checks performed.
+
 ## Home network setup
 
 Run commands from the repository root. Use the same Git revision on each host.

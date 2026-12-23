@@ -23,18 +23,24 @@ DVC reported the cache and pilot in sync. A separate temporary clone of cc510f8
 retrieved the tape-drift directory by ID. Both hashes matched. The phone tests
 and tape-nudge directory remained absent. The restored Git tree was clean.
 
-## Remote rollout pending
+## Home network rollout
 
 The M4 has a dedicated chessvision-infra tmux workspace with M4, M1, Pi and
-transfers windows. The M1 and Pi windows are local shells until login succeeds.
-The M4 key is generated and cv-pi uses the previously known address.
-The Pi hostname failed DNS resolution twice and the M1 login is unknown.
-No remote inventory, authorization, migration or independent backup has been verified.
+transfers windows. Existing ULM sessions enabled key authorization. The new M1 and
+Pi windows attach to remote chessvision sessions. On Pi use ~/.local/bin/tmux.
+M1 runs DVC 3.67.1 from ~/ChessVision, separate from its older Desktop checkout.
+Initial free space was 117 GiB on M1 and 41 GiB on Pi.
 
-On connection, compare the Pi's 75 mm crop setting and experimental bump threshold
-with the M4 source. Preserve local edits, including the separate table-relative
-experiment. Reconcile these on a separate commit before syncing machines.
-Inventory the Pi's original 50-frame runs, settings, calibration and session files
-before importing. Keep local views and raw runs under distinct collection IDs.
-Verify the M1 copy from a clean checkout, interrupted-transfer recovery,
-duplicate ingestion, a disposable model rollout and rollback before retiring sources.
+Catalog commit 980a7f9 is on all three hosts. The M1 store contains 11 collections,
+101 file entries, 365,437,484 logical bytes. Pi phone and tape pairs matched the
+Mac copies. M1 legacy photos are preserved separately. At migration time, the Pi's 75 mm
+and 2.5 px settings are archived as a patch in data/experiments/pi-field-20261222.
+This snapshot reflects migration time. The settings varied during the experiments.
+The Pi field settings and Mac's experimental table-relative bump code are now
+committed on infra/data-versioning; neither bump threshold is validated for use.
+
+A clean Mac clone fetched only session 20261222-1756 from M1 and verified both hashes.
+Reimporting the 66-file run verified it in place. A simulated partial file resumed
+successfully on the M1 home volume. Two example ONNX files exercised Pi release
+switching and rollback; the disposable release tree was moved to temporary storage.
+Independent backup remains pending. Keep original copies.
