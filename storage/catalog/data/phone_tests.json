@@ -1,0 +1,22 @@
+{
+  "capture_revision": "unknown",
+  "captured_at": "unknown",
+  "files": {
+    "30deg.jpg": [
+      6969201,
+      "e64839e0863759cc1d0417f8a1c0306220106b03a934975cc5488f7abe644551"
+    ],
+    "45deg.jpg": [
+      8150684,
+      "913dbcda3b84cf0068ecd035c449e12f4795317197264b8365200cb26e56cebb"
+    ],
+    "overhead.jpg": [
+      8097775,
+      "db0560daaca4b60f8778c9fc9417e91c35156b97e65dbe13d2e1172a69ba47f6"
+    ]
+  },
+  "path": "data/phone_tests",
+  "settings": [],
+  "source": "m4",
+  "status": "imported"
+}

@@ -1,0 +1,6 @@
+outs:
+- md5: e86335abcf8a0bcddc51c9c6a62425dc.dir
+  size: 23217660
+  nfiles: 3
+  hash: md5
+  path: phone_tests

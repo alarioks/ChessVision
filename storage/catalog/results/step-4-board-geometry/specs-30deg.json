@@ -1,0 +1,50 @@
+{
+  "capture_revision": "unknown",
+  "captured_at": "unknown",
+  "files": {
+    "65mm/starting_boxes_65mm.png": [
+      5149731,
+      "41003b2c5eb51e74fdc36360ed9d2074946810bdebffb4a6c2a28888476dd2b4"
+    ],
+    "65mm/starting_crops_65mm.png": [
+      1623755,
+      "a63cb77f81ee0b1a92d034842188a7d744de6a305d56a273c19d201218d0da6d"
+    ],
+    "diagnostics/marker-debug.jpg": [
+      104891,
+      "723637fd710926aafab1bae9c5f8b426be9a6566ec942954433d344092985542"
+    ],
+    "final/middlegame_boxes_final.png": [
+      4855181,
+      "69796397443fe245b436fae13702f73900db360d284d37bc1843a3b782ce2167"
+    ],
+    "final/middlegame_crops_final.png": [
+      1575261,
+      "41b063d9df92866f7089e039c95ef54439c4acbd37fdcfc3bcab02067cc94f3f"
+    ],
+    "final/starting_boxes_final.png": [
+      5160204,
+      "aab6175c48819a6bc219292f500858357354bc10377eda0063d259539bebbdd6"
+    ],
+    "final/starting_crops_final.png": [
+      1631753,
+      "c4c20063848d3b6b7631765c19e28e400d56eb1bceb436de43f3119cb6126cca"
+    ],
+    "original/middlegame_crops.png": [
+      1550821,
+      "3a8f2b776618e2a6ea5895e350693a880835abd25df0b6d024c7a8d931ccccaa"
+    ],
+    "original/starting_boxes.png": [
+      5132936,
+      "b2424cefda3f61945e6f81270812e470066f7b961d02accbf7e3b6b913862e50"
+    ],
+    "original/starting_crops.png": [
+      1612871,
+      "0e16452b1b571ef7509553eabd4a16f521bda41c262b19ef745115591a14b08f"
+    ]
+  },
+  "path": "results/step-4-board-geometry/specs-30deg",
+  "settings": [],
+  "source": "pi",
+  "status": "imported"
+}

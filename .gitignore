@@ -13,9 +13,20 @@ SESSION_HANDOFF.txt
 *.pdf
 docs/
 tmp/
-data/
-runs/
-checkpoints/
+/data/**
+!/data/**/
+!/data/**/*.dvc
+!/data/**/.gitignore
+/runs/**
+!/runs/**/
+!/runs/**/*.dvc
+!/runs/**/.gitignore
+/models/**
+!/models/**/
+!/models/**/*.dvc
+!/models/**/.gitignore
+/checkpoints/
+/.storage/
 /papers/
 *.pt
 *.pth
@@ -23,9 +34,6 @@ checkpoints/
 *.png
 *.jpg
 lessons/crops/
-data/
-runs/
-checkpoints/
 # Personal working plan (local only)
 PLAN.md
 !results/*.png
