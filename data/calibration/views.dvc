@@ -1,0 +1,6 @@
+outs:
+- md5: 48fa9f10dd6963d72f3adc80a14d07c7.dir
+  size: 91072777
+  nfiles: 26
+  hash: md5
+  path: views

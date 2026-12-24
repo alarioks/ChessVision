@@ -1,0 +1,6 @@
+outs:
+- md5: 410f8726f9f09779cb9b220f797a9b8e.dir
+  size: 44014387
+  nfiles: 10
+  hash: md5
+  path: empty-board-20261223-182823

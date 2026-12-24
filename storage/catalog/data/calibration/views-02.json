@@ -1,0 +1,116 @@
+{
+  "capture_revision": "unknown",
+  "captured_at": "unknown",
+  "files": {
+    "camera.json": [
+      157,
+      "285085844f6576103aa0b17a27b7de37cb653356f2b3efeea8520921bd7d7bca"
+    ],
+    "view_00.png": [
+      3852571,
+      "6d62c7b9d987495373235b99640eea33eaab92fd95d5651dc80de66b9430f2e1"
+    ],
+    "view_01.png": [
+      3697338,
+      "d044427ee4a23c512bef41a0f442d98ccbc91613916a0a6d7209bb4250174cf9"
+    ],
+    "view_02.png": [
+      3778296,
+      "8e40f92262ae42deb9b45efbee0d8906b6039ad20ec36ae2cf5c975cb7137851"
+    ],
+    "view_03.png": [
+      3959149,
+      "05087884cfbaf539ad0d835f46aa61e762ed9db9e3ef1e6207209fff8c34f6d1"
+    ],
+    "view_04.png": [
+      3912099,
+      "3565256f192157de6a556b579b7e67f6b3d48a412d4cbb1214bb61204c9a3cfd"
+    ],
+    "view_05.png": [
+      3964206,
+      "d7386434419353a81974a5318db25162cc01fc5f228c6acbc57a95117896b843"
+    ],
+    "view_06.png": [
+      3777888,
+      "d66cc9953ebc5554bc857185550e7373c981efeae8a61e97f8d1e46b96ca7aac"
+    ],
+    "view_07.png": [
+      3511188,
+      "32406489eb5adb508dd245a1697d32103848fbba71def90aa820beefb0cae6f5"
+    ],
+    "view_08.png": [
+      3806972,
+      "38b32ddba388899e4a017afbbbc7f3bedf3a0da4c9444829fb6f12458b42e64c"
+    ],
+    "view_09.png": [
+      3645994,
+      "026968268fdfff2fb0ee446c6a4447ee6f41a084cbfd76240c13be681c35c10a"
+    ],
+    "view_10.png": [
+      3713177,
+      "4091fac08e846cfa06bda01ae4409371359e2a1c07a47dc899e813e7e8e63e08"
+    ],
+    "view_11.png": [
+      3676928,
+      "64bb5dd06d3012b8f464357530206269f559724570ff76073f7af8abfdbca936"
+    ],
+    "view_12.png": [
+      3729024,
+      "68480f2e9e3db15daafa7bd9e3eb10e2431e32c1f30102f9925de32083651c40"
+    ],
+    "view_13.png": [
+      3622653,
+      "3a9ccbc6ee438c4045ba09adfe4f52cadb5b7518efc7840605a3e72a20f50700"
+    ],
+    "view_14.png": [
+      3852017,
+      "ed3fdde40b5034416898075b5b71116d472a04aff560f4afbc1d1ad2fbc54f33"
+    ],
+    "view_15.png": [
+      3787297,
+      "9b27a1011bc5d8c4a505b7d442fc637d62354af082bbd5a5d146174e138b370a"
+    ],
+    "view_16.png": [
+      3545438,
+      "94d5a36d0db91b7eb3a6be75f9d815c9c27e263adfc40060e59102fe5074070b"
+    ],
+    "view_17.png": [
+      3649238,
+      "5735a527e61730469419389f44c46e8c46ce0205e247ff8df06737547a17c515"
+    ],
+    "view_18.png": [
+      3592316,
+      "634f1b550914752ed98ade58dde25d6fe4391b0f2ca6b2e2b7a60fed4de31713"
+    ],
+    "view_19.png": [
+      3681432,
+      "6b90d931e108c8f4347be8391eca7ea657fc2f5a2df6968815a4f0c20a4eb504"
+    ],
+    "view_20.png": [
+      3673750,
+      "935494a45e41b8bac8c6fe5819a0e049fc984431b644be81c89b31fe95ac3ae5"
+    ],
+    "view_21.png": [
+      3735616,
+      "edbb370e9bfdfe37e6375d164f19d56ef175b2bc8f90809bea69db1511cb4e52"
+    ],
+    "view_22.png": [
+      3598522,
+      "3420c1ea2f65ffcc77c2138ea2a3f40c83af37505f84020ec5e30198098a3579"
+    ],
+    "view_23.png": [
+      3691206,
+      "ff6400363ad269043a76fd17ea66e6ec49e035417c8a4338e74ad3c16a5584f8"
+    ],
+    "view_24.png": [
+      3546174,
+      "726a69d883c15e69255e2a054e172f44b121484309308a8b52d5e7b7579739f7"
+    ]
+  },
+  "path": "data/calibration/views-02",
+  "settings": [
+    "camera.json"
+  ],
+  "source": "pi",
+  "status": "imported"
+}

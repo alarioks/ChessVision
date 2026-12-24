@@ -1,0 +1,6 @@
+outs:
+- md5: ccd8d9a2a7ba28462eea569638bd2d06.dir
+  size: 87760968
+  nfiles: 26
+  hash: md5
+  path: live-20261223-173603

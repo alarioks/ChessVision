@@ -1,0 +1,50 @@
+{
+  "capture_revision": "unknown",
+  "captured_at": "unknown",
+  "files": {
+    "frame_00.png": [
+      4458511,
+      "6f8ad4be0c7653b3bf23263edb69d17d7d03893b6e655d26a861f84060c8fc28"
+    ],
+    "frame_01.png": [
+      4411520,
+      "bbd8fbc55c50cd27acecd1c0d53475940dc1a4499fca6607f78b1d8b3e2097a1"
+    ],
+    "frame_02.png": [
+      4409757,
+      "2787cc0d6552b7c752814b943991ac0a6b1fdd25402d49719987674845072d80"
+    ],
+    "frame_03.png": [
+      4409214,
+      "457aabca3d019d9881e7687842e29fbe691d7b74f3fcfb7602f1cb19c661f756"
+    ],
+    "frame_04.png": [
+      4410212,
+      "8181b22878ee99b0bcc8e0515eab36dfb629ea899bc53fe3868e3affa4dd29c4"
+    ],
+    "frame_05.png": [
+      4404900,
+      "7dfbef90f20ad27e83e448790a15cdb84ba08f8c02f711103b3b1a771bced5c3"
+    ],
+    "frame_06.png": [
+      4405094,
+      "023fb9dbb824ddfcb87f51797292cf727dd2d69b5f94ea4be6a08cbd2cc49878"
+    ],
+    "frame_07.png": [
+      4406070,
+      "d4232083b6341c76f38ea26e61be9df6516bf49fbe4382747b967c2c8fdef054"
+    ],
+    "frame_08.png": [
+      4403087,
+      "5a793e7bcc802028a347256d05eac0c6475a91d39bc6681e2e3dd61ad1d7f8f4"
+    ],
+    "frame_09.png": [
+      4296022,
+      "fbe769a93115a4e60d5ed3327696f4ee6162312fbfbec4219a16dc2932fa4fcf"
+    ]
+  },
+  "path": "data/experiments/empty-board-20261223-182823",
+  "settings": [],
+  "source": "pi",
+  "status": "imported"
+}

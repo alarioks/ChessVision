@@ -1,0 +1,18 @@
+{
+  "capture_revision": "unknown",
+  "captured_at": "unknown",
+  "files": {
+    "after.png": [
+      4652085,
+      "f626db9b74d081371d10525ea8abf0123d2bd63364789acf9e6dafaf9011c19d"
+    ],
+    "before.png": [
+      4629933,
+      "4808f7bb4eeba8d8888846e3a7247bf4b81a170e136edc47c4ea7dd298c084ac"
+    ]
+  },
+  "path": "data/experiments/move-e2-e4-20261223-191925",
+  "settings": [],
+  "source": "pi",
+  "status": "imported"
+}

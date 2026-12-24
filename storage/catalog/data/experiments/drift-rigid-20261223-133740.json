@@ -1,0 +1,26 @@
+{
+  "capture_revision": "unknown",
+  "captured_at": "unknown",
+  "files": {
+    "camera.csv": [
+      206,
+      "843abb1d71613007ad4b9ba2378b1300fe33916776e1b58729a40dc2d4311074"
+    ],
+    "frame_000.png": [
+      1174965,
+      "7c5a4210f9b0941c9499b260b4c0ba2997d20c1eccacb03222d88f66dd804c34"
+    ],
+    "frame_001.png": [
+      1179750,
+      "00c7d0de659c2aab14c9d6bd6a90976047f8582e3d04dd9217c46b9c86b33241"
+    ],
+    "frame_002.png": [
+      1181296,
+      "894c6401f485d1e32a713affcb93550ccc90dac502b83243146db9569284e731"
+    ]
+  },
+  "path": "data/experiments/drift-rigid-20261223-133740",
+  "settings": [],
+  "source": "pi",
+  "status": "incomplete"
+}

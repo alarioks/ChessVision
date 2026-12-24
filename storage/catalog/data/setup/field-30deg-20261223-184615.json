@@ -1,0 +1,16 @@
+{
+  "capture_revision": "unknown",
+  "captured_at": "unknown",
+  "files": {
+    "intrinsics.json": [
+      433,
+      "d27482ecbcae949915c14da6c45a287d1327cb0d0d8683d69ee240a06e492fe0"
+    ]
+  },
+  "path": "data/setup/field-30deg-20261223-184615",
+  "settings": [
+    "intrinsics.json"
+  ],
+  "source": "pi",
+  "status": "incomplete"
+}
