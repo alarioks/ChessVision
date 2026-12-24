@@ -5,9 +5,12 @@ Physical measurements recorded: 305 mm overall width and depth, 38 mm squares
 were confirmed flat and level with the playing surface, with gaps of about
 5 mm. The model uses 5 mm for both axes at all four corners.
 
-Keep the camera and board fixed through both positions and the still sequence at each angle.
+**Decision:** [advance to Step 5.1](../README.md#field-decision-2026-12-23).
+Use the measured dimensions, the specification lens profile and the high
+view as a starting point for **square changes**. The original photos are
+usable for this analysis. They do not certify every piece crop.
 
-## Pi measurements
+## Initial Pi measurements (historical)
 
 From the project root, run the following commands. Each capture uses a new directory under `data/` and saves the original images, two overlays, two crop mosaics, the lock, the active lens profile, and the 50-frame comparison.
 
@@ -21,9 +24,11 @@ For each angle, record the marker visibility count out of 50 and the number of v
 
 | Position | Four markers / 50 | Pairs / 49 | Locked difference | Per-frame difference | Warp / pose error (px) | Measured / estimated height (mm) | Pieces clipped or obscured (starting / middlegame) |
 |---|---|---|---|---|---|---|---|
-| Overhead | pending | | | | | | |
-| 30° (approximate) | 49 | 48 | 1.519963 | 1.524954 | pending | | Final crops: d8 crown touches top edge in both positions; e8 fits in starting position. |
-| 45° | pending | | | | | | |
+| specs-30deg (original lock) | 49 | 48 | 1.519963 | 1.524954 | 12.392 / 17.269 | not recorded / 606 | Final crops: d8 crown touches top edge in both positions; e8 fits in starting position. |
+
+Replaying this older lock with the measured layout gave 4.427 warped px,
+6.258 camera px pose error and an estimated height of 426 mm. These are
+not the newer `field-30deg` recording or the two single-photo results below.
 
 ## December 23 field captures
 
@@ -33,16 +38,95 @@ For each angle, record the marker visibility count out of 50 and the number of v
 | field-45deg-20261223-185007 | 35 | 26 | 1.85360 | 2.04408 |
 | field-overhead-20261223-191039 | 50 | 49 | 1.51063 | 1.51355 |
 
-The earlier 30-degree attempt lacks comparison.json and is excluded.
-Overhead had the best marker visibility in these runs. Final angle selection
-still needs crop inspection and any measured heights. The new raw captures
-remain on the Pi pending DVC publication.
+The earlier incomplete 30-degree attempt lacks comparison.json and is
+excluded. The table preserves the original comparison.json values, not a
+recalculation. The originals remain on the Pi. All three complete runs,
+the three calibration sets, both empty-board runs and the e2-e4 pair are
+verified in the M1 DVC store. The partial `field-30deg-20261223-184615`
+and `drift-rigid-20261223-133740` attempts are catalogued as incomplete.
+
+### Why the error did not go away
+
+The three locks above still used the **old Pi geometry**. Replaying the
+saved `board.json` median corners with 55 mm squares, 30 mm markers and
+10 mm gaps reproduced all three errors. Changing the M4 configuration did
+not change the Pi or rewrite existing locks. Below, only the target geometry
+changes; the detected corners are identical. Each value is the mean distance
+of 16 corners from the ideal drawing after fitting one perspective transform.
+
+| Run | Original 55/10 | 38/10 | Measured 38/5 | 38/5 + trial lens correction |
+|---|---:|---:|---:|---:|
+| 30 degrees | 15.266 | 2.981 | 2.901 | 2.938 |
+| 45 degrees | 15.493 | 3.092 | 2.940 | 3.061 |
+| High (folder named overhead) | 15.286 | 2.761 | 2.647 | 2.826 |
+
+Columns are square/gap in mm, errors in **warped pixels**. Mean across
+the three locks fell from 15.348 to 2.829 (81.6%). At 100 px per 38 mm
+square, 2.83 px is about 1.08 mm **on the drawing**. It does not mean
+the board moved 1.08 mm or that each square is misplaced by that much.
+King height affects 3D crops, not this fit.
+
+One transform must fit all 16 corners. It cannot turn four independently
+skewed or curved marker images into four perfect, parallel squares at once.
+Accurate side lengths and gaps do not specify each corner exactly:
+
+- After straightening, the apparent rotations of markers 0 and 1 were
+  -2.95/+2.03, -3.55/+2.12 and -3.39/+1.67 degrees in the same run order.
+  A 3 degree rotation alone moves the corner of a 30 mm marker about
+  2.9 warped px. These angles describe the images, not measured paper angles.
+- On the three starting photos the middle of marker 0's lower black edge
+  bowed about 1.9, 1.8 and 1.9 **camera** px from the line through the two
+  outer portions. This was measured from the grayscale white-to-black
+  transition along normals to the edge, comparing the middle 40-60% with
+  bands around 15% and 85%. The same opposing rotations persisted with
+  no corner refinement and with contour refinement.
+- Trying 4 or 6 mm instead of 5 mm changed each lock's mean error by
+  at most 0.13 warped px. Using 305/8 mm per square changed it by less
+  than 0.06 px. Neither explains the remaining error.
+
+There is repeatable mismatch between the image and the ideal layout. These
+photos cannot uniquely separate paper shape, placement, optical distortion
+and systematic corner detection bias. They do not warrant changing the
+measured dimensions to minimize a score.
+
+### What the grid and crops actually show
+
+Recomputed the pose and 96 x 128 crops from the same saved median corners
+with the specification profile, 38 mm squares and 80 mm king. Heights and
+tilts are estimates, not independent measurements. The last column counts
+projected 3D volumes entirely within the source image (including the 10%
+height allowance). It does not measure whether pieces obscure one another.
+
+| Run | Tilt from vertical | Estimated height | Pose error, camera px | Volumes in frame |
+|---|---:|---:|---:|---:|
+| 30 degrees | 30.16 deg | 374 mm | 6.66 | 48/64 |
+| 45 degrees | 45.34 deg | 386 mm | 3.52 | 64/64 |
+| High | 26.31 deg | 412 mm | 6.08 | 53/64 |
+
+The 30-degree starting photo cuts off the tops at d8 and e8. In the
+high view e8 reaches beyond the frame and d8 is tight. No crop transform
+can recover a missing top. The 45-degree view leaves room but has more
+overlap between ranks and lost marker 0 in 15/50 stills and the middlegame
+photo. Neither a true vertical view nor a fully verified recording setup
+can be claimed. For future piece recordings, prefer the high view with
+more space above rank 8. Check framing before collecting training data.
+
+### Empty board and one labeled move
 
 Empty-board runs under `data/experiments/`: `empty-board-20261223-182511`
 averaged 2.58 warped px after correcting marker 3's orientation in software.
 In `empty-board-20261223-182823`, marker 3 was physically corrected but marker
 0 went undetected automatically. Manually assisted detection gave 2.84
 warped px across 10 frames. Neither result is an automatic-detector pass.
+
+To check the playing grid separately, start at the 49 expected internal
+intersections in the red channel of the marker warp. Refine with
+`cornerSubPix` (15 px radius), keeping alternating light/dark quadrants
+with contrast above 22 levels at offsets of 13 px. Across 10 frames per
+run, 38-41 and 40-41 crossings per frame passed. Their mean distances to
+the grid were 3.10 and 2.99 warped px, respectively. This is a local
+estimate on visible crossings, not independent ground truth for all 64
+squares. Glare and the board fold complicate corner detection.
 
 The `move-e2-e4-20261223-191925` pair flagged e2 and e4 under both fixed and
 updated alignment at a threshold of 5 intensity levels. Both also flagged
@@ -87,10 +171,9 @@ are consistent with a shared geometry discrepancy but do not establish its
 cause. The reported gaps are approximate and the replay assumes the original
 marker placement matched the measurements.
 
-Next: test Pi lens distortion with ChArUco. The current homography fit uses
-raw marker coordinates, so changing the lens profile alone cannot change this
-metric. Compare raw and undistorted corner fits on these same images, and
-assess pose and crop containment separately.
+The current homography fit uses raw marker coordinates, so changing the
+lens profile alone cannot change this metric. See the [lens trial](#conditional-lens-calibration)
+for the separate test with undistorted coordinates.
 
 ## Bump check
 
@@ -118,9 +201,13 @@ Fresh ten-minute trial at the experimental 2.500 camera px threshold, with the c
 
 ## Decision for recording
 
-Use the tested 30° setup and specification lens profile as the provisional recording baseline. Its locked and per-frame still differences were nearly identical. A normal a8 rook can obscure marker 0. The original crop test used a 75 mm estimate and barely contained the d8 crown. Crop fit with the measured 80 mm height, overhead and 45° full crop comparisons, and the final lens decision remain open.
+Use the high view for the first replay. Compare a fixed warp with a refreshed
+board-marker warp on the same images. No table marks or stationary
+background are part of the design. The fixed-coordinate bump alarm is not a
+move detector. See [drift and alignment results](../drift/drift-diagnosis.md).
 
-The optional field command `python -m tools.check_bump --table-roi 474 572 75 62` uses the tape coordinates from the saved 2304 x 1296 view. After reframing, choose a fresh patch entirely on the tape. The command requires visible marker 0 at startup. It measures local movement at a8 relative to the tape, skips missing observations, and latches one event after three consecutive shifts above 1 px. This local measurement may miss a rotation about a8; absolute camera alignment is a separate check.
+The earlier `--table-roi` experiment measured a8 relative to tape. It was
+a diagnostic only, not a required part of setup or game recording.
 
 Mac replay using the ArUco centre and tape patch measured 0.18 px for the still pair and 2.80 px for the nudge pair. Repeating the nudge endpoint exercised the event latch. The two photos per pair do not measure a ten-minute live false-alarm rate or sensitivity to a measured 1 mm nudge.
 
@@ -132,11 +219,33 @@ focus). None passed the 0.5 px gate or improved the original board-photo
 marker fit in an offline undistortion check. Keep the specification profile
 provisionally. The third run is `data/calibration/live-20261223-173603`.
 
-Print [the ChArUco sheet](../print-targets/charuco_a4_300dpi.png) on A4 at actual size and mount it flat. Seven squares should span 175 mm. If boxes miss pieces near the edges or errors stay well above 1 px, check the board measurements and marker placement, then test calibration. Use 15–25 distinct Pi images with the target tilted and distributed across the frame, keeping focus and resolution consistent with the board sessions.
+Refitting that third trial in memory gave 0.6742 camera px RMS. Applying
+`undistortPoints` to the original `specs-30deg` marker detections changed
+4.401 to 4.520 and 4.693 to 4.792 warped px. It also worsened all three
+December 23 marker fits above. Focus settings were not identical across
+the three angles. This result rejects the trial profile for this use, not
+the possibility of distortion. The 0.5 px gate is a project target for
+ChArUco camera calibration, not a square-alignment or motion threshold.
+
+Historical procedure: print [the ChArUco sheet](../print-targets/charuco_a4_300dpi.png)
+on A4 at actual size and mount it flat. Seven squares should span 175 mm.
 
 ```sh
 python -m tools.calibrate_camera capture data/calibration/views
 python -m tools.calibrate_camera fit data/calibration/views
 ```
 
-The fit writes the active intrinsics on reaching RMS below 0.5 px. The original profile remains in each prior experiment folder. Repeat the three captures using new directory names and the same camera positions. Record how crop fit, pose error and height agreement changed before choosing a profile. If the specifications already meet the targets, record calibration as unnecessary.
+The default fit writes the active intrinsics only on reaching RMS below
+0.5 px. The original profile remains in each prior experiment folder. No
+additional calibration run is required for the Step 5 replay.
+
+### Replay provenance
+
+OpenCV 5.1.0 on Pi; checkout observed during replay: `635e6e2` with local
+camera/live-preview work. M4: `6262822`. These are replay revisions, not
+proof of capture revisions. The measured M4 dimensions were applied in
+memory on the Pi. The input PNGs, camera profiles, saved locks and Pi
+checkout were not overwritten during replay. The Pi checkout was later
+synced to the measured values (38 mm squares, 5 mm gaps, 80 mm king).
+Recompute geometry from saved
+corners or images rather than reusing a transform from an earlier layout.

@@ -22,10 +22,11 @@ This is the baseline for the next experiments, not a deployed detector.
    replacing it. Do not turn a camera displacement into a move or reset away
    a move that happened during the interruption.
 
-**Different question:** to tell whether the board slid relative to the table,
-use the off-board reference experiment below. That is not required to align
-the board for move detection. A camera shift can invalidate crops even if the
-board did not slide. Do not use the old absolute bump alarm as a move trigger.
+**No table marks.** A camera shift and a board slide can give the same
+relative view. For recording, the question is whether we can still compare
+the same squares, not which object moved. A large perspective change can
+invalidate piece crops even if the board did not slide. Do not use the old
+absolute bump alarm as a move trigger.
 
 ### What the wall recordings established
 
@@ -44,7 +45,76 @@ between runs. Location and support changed together. One run per setup at
 one sample per second cannot establish vibration as the cause or measure
 fast vibration. No further wall run is required for the alignment decision.
 
-### Square-change replay
+An additional check tracked independent features on the left, middle and
+right of the image. A pure translation would give the same shift everywhere.
+The left and right instead moved by different amounts, and the rotation
+accumulated over several minutes:
+
+| Run | Left / middle / right, vertical shift at 599 s (camera px) | Rotation at 60 / 300 / 599 s (deg) |
+|---|---:|---:|
+| Makeshift | +6.20 / +3.60 / +1.71 | -0.021 / -0.094 / -0.158 |
+| Rigid | -2.79 / -4.30 / -6.87 | -0.025 / -0.098 / -0.187 |
+
+This second fit uses a different feature sample from the whole-image fit.
+Track from frame 0 every 10 frames plus frame 599 with pyramidal
+Lucas-Kanade, 41 x 41 window, two pyramid levels above the original.
+Keep successful tracks with forward/backward error under 0.3 px. Report
+median regional shifts and fit a common rotation, translation and scale
+with RANSAC (0.6 px). The wall has no board markers. **The image moves
+even without ArUco.** The fixed lock interprets that slow movement as a
+new alarm every second it remains over the threshold. We cannot identify
+the physical source from image motion alone.
+
+For example, [Handel's camera warm-up study](https://www.jstage.jst.go.jp/article/ipsjtcva/1/0/1_0_12/_article/-char/en)
+measured image shifts related to thermal expansion in other cameras.
+That makes warm-up plausible, not a diagnosis of this Pi. Slow support
+movement also remains possible. Neither explanation requires a chess move.
+
+### Replay with the measured geometry
+
+These counts supersede the original replay below for the current 38 mm
+square, 30 mm marker and 5 mm gap. Use the [geometry audit](../camera-setup/camera_setup.md#why-the-error-did-not-go-away)
+for the difference between a fit to the ideal marker layout and movement
+from one frame to the next.
+
+OpenCV 5.1.0. Warp grayscale frames to the same grid. Flag a square if
+the mean absolute intensity difference is at least 5 levels, not 5 px.
+For each 50-frame clip, compare every later usable frame to the **first
+usable still**, not the preceding frame. Fixed uses the reference transform
+for both; updated refits the candidate using board markers only. Count
+missing markers as skips and report total square flags, not alarm events.
+
+| Still input | Comparisons | Skips | Fixed flags | Updated flags |
+|---|---:|---:|---:|---:|
+| Tape-drift pair (no tape used for alignment) | 1 | 0 | 6 | 0 |
+| Tape-nudge pair, no piece changes | 1 | 0 | 59 | 3 |
+| specs-30deg | 48 | 1 | 133 | 0 |
+| field-30deg | 44 | 5 | 177 | 174 |
+| field-45deg | 34 | 15 | 0 | 8 |
+| field-overhead | 49 | 0 | 0 | 0 |
+
+For the high view, the **absolute** fit to ideal marker corners was
+2.657 warped px on average (standard deviation 0.005 across 50 frames).
+The **relative** distance between corresponding aligned marker corners
+and the first frame averaged just 0.056 warped px across 49 comparisons.
+The same markers contribute to fitting and measuring alignment, so this
+is repeatability, not independent grid accuracy. A constant bias can be
+large compared with its frame-to-frame change.
+
+Updated alignment is not always quieter. At 30 degrees, still_18 versus
+still_00 brightened rank 1 by 4.76 levels on average but rank 8 by only
+0.16. The aligned a1 score was 6.05, mostly a signed increase of 5.78.
+Geometry cannot fix a brightness change. At 45 degrees, updating added
+eight flags over four comparisons. All 20 skips across those two clips
+were missing ID 0. Evaluate lighting and alignment confidence in Step 5.
+
+In the only labeled move pair, `move-e2-e4-20261223-191925`, updated
+alignment scored e2 = 21.04, e4 = 23.39 and e5 = 5.97. Both approaches
+found the two expected squares but also flagged e5. Do not set the final
+threshold from one move. A large nudge still produced false flags, so
+test recovery against the last accepted position separately.
+
+### Original square-change replay (55 mm squares, 10 mm gap)
 
 OpenCV 5.1.0. Compare a transform from the reference image alone with a fresh
 four-marker transform for each image. Score each square by mean absolute
@@ -73,7 +143,8 @@ endpoint fits above (OpenCV getRotationMatrix2D takes the opposite angle
 sign, then warpAffine with linear interpolation). They test geometric
 shifts only, not blur, parallax or actual moves.
 
-From the project root with the tape pairs present:
+To repeat the real pairs from the project root with the tape pairs present
+and the **current** config, expect the measured-geometry counts above:
 
 ```sh
 .venv/bin/python -m tools.compare_change_alignment
@@ -151,30 +222,16 @@ Transform reference corners and average residual lengths. A separate manual
 background mask and grayscale PNG decode gave 0.174 still and 6.495 nudge
 with projective correction. These are exploratory settings, not validated limits.
 
-## Separate follow-up: physical bump detection
+## Scope of the physical bump experiment
 
-1. Keep the initial lock. Use several stationary textured table areas around
-   the board, not pieces, markers, hands or a moving background. Start with
-   an affine fit (shift, rotation, scale and shear). It did well across both
-   setups without the extra freedom of a projective fit.
-2. Reject poorly distributed, inconsistent or missing tracks as unobservable.
-   If the camera view changes materially, request a new geometry lock even if
-   the board did not move on the table. Correcting an alarm does not fix crops.
-3. Measure residual movement at all four markers. Require several consecutive
-   valid readings over a tested limit and latch one event until re-lock.
-   Debouncing alone cannot remove sustained drift. Don't continually move the
-   baseline: that can hide a real slow slide.
-4. Record a fresh 600-second still trial and measured 1 mm translations in
-   several directions plus a rotation. Save synchronized raw and corrected
-   distances, background fit quality, skips, representative frames and actual
-   per-frame camera metadata. Target zero still alarms with all 600 checks
-   observable and detection of measured nudges. Validate on a separate run.
+The background test above helped diagnose shared movement. It is not a
+deployment requirement: a tournament table need not have a static textured
+background. Without an independent reference we cannot attribute motion to
+one object, but we can still check whether the board is usable in the image.
 
 PiCamera starts with continuous focus for two seconds, then requests manual
 focus, exposure and white balance. camera.json stores requested settings, not
-continuous sensor observations. To isolate the physical cause, compare a rigid
-support with the original stand using the same fixed focus, framing and warm-up;
-then vary focus startup only. Log lens position and temperature if available.
-An offset across camera restarts is possible, but the continuous run rules out
-restarts as the sole cause. Further cause isolation is optional, not a gate
-for Step 5. No production settings changed in this investigation.
+continuous sensor observations. The wall runs also include per-frame
+`camera.csv` logs. There are no temperature or support-motion measurements.
+An offset across camera restarts is possible, but the continuous run rules
+out restarts as the sole cause. No production settings changed.

@@ -7,7 +7,7 @@ A research-driven chess-vision system that records a physical chess game as a PG
 
 | Area | Prior work | This project |
 |---|---|---|
-| Crops over time | Board re-detected or used as-is | Homography from 16 marker corners, averaged and locked, with drift detection |
+| Crops over time | Board re-detected or used as-is | Fixed square grid, initial pose from median marker corners, refreshed board alignment for comparison |
 | Recognition | Classify every square, every frame | Per-square change detection; models run only on changed squares |
 | Lighting | Fixed thresholds or whatever training covered | Empty squares (known from game state) as a live lighting reference: correction, adaptive threshold, health signal |
 | Move acceptance | Exact match of predicted board to a legal move | Candidate scoring with margin, two-frame confirmation, provisional moves |
@@ -20,7 +20,7 @@ These are design hypotheses. None of them is claimed as an improvement until mea
 ## Pipeline
 
 ```text
-camera (overhead or angled) → locked homography + camera pose (ArUco) → 64 squares + 3D box crops
+camera (overhead or angled) → board alignment + camera pose (ArUco) → 64 squares + 3D box crops
   → motion gate → lighting-corrected per-square change detection
   → models on changed squares → legal-move scoring → trusted game state
   → periodic occupancy check / recovery → PGN
@@ -32,7 +32,12 @@ A photograph gives piece placement. Full FEN also requires information such as w
 
 Done: evaluation lesson, square bounds and cropping, real image loading, manual and ArUco perspective warps, 64 square crops (`lessons/01`–`06`).
 
-Next: model speed measurements on the Pi and the camera stand with a locked board position. No vision model has been trained yet. Paper comparisons and design challenges are in [literature/matrix.md](literature/matrix.md).
+The [Step 4 field report](results/step-4-board-geometry/README.md) records
+the measured geometry, drift diagnosis and unmet field targets. Next:
+Step 5.1, replayable recordings for square-change detection. Refreshed
+alignment is an experiment, not a validated live bump detector. No vision
+model has been trained yet. Paper comparisons and design challenges are in
+[literature/matrix.md](literature/matrix.md).
 
 ```sh
 python3 lessons/01_evaluation.py

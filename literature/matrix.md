@@ -53,6 +53,14 @@ These are challenges to [our design](../PLAN.md#decisions-so-far), not proof tha
 
    → **Resolved (Step 2 discussion):** main measure = share of test games with zero wrong moves without a warning; then exact-PGN games, restores/replays per game, move time. Square/move accuracy only for diagnosis. A fixed set of ≥ 20 held-out test games across camera positions and lighting, recorded as frame sequences (Step 6, 6.6) and re-run offline for every code version (Step 9, 9.11), with 95% intervals.
 
+## Step 4 papers
+
+| Reference | What it explains | What our Pi data support |
+|---|---|---|
+| [Garrido-Jurado et al., 2014, ArUco](https://doi.org/10.1016/j.patcog.2014.01.005), sections 3-4 and vertex jitter experiment | A dictionary separates binary codes, including rotations, to identify a tag despite limited bit errors. Corner refinement is a separate geometric estimate. | OpenCV's `DICT_4X4_50` has 50 four-by-four codes and reports a one-bit correction capacity. That does not recover a hidden border. Even with the right IDs, marker 0 and 1 angles disagreed with the model across refinement methods. |
+| [Zhang, A Flexible New Technique for Camera Calibration](https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/tr98-71.pdf), sections 2 and 5.3 of the extended report | Different views of a plane constrain the camera matrix (focal lengths and image centre). Distortion and errors in the assumed pattern geometry are distinct. The report tests sensitivity to systematic non-planarity. | The measured layout improved our [marker fit](../results/step-4-board-geometry/camera-setup/camera_setup.md). Undistorting with the third trial profile did not. Neither result proves the paper was bent or the lens distortion was zero. |
+| [Handel, 2009, camera warm-up](https://www.jstage.jst.go.jp/article/ipsjtcva/1/0/1_0_12/_article/-char/en) | In the cameras studied, warming displaced the sensor relative to the optics and shifted image features. The effect depended on the camera. | The [wall runs](../results/step-4-board-geometry/drift/drift-diagnosis.md) show image shift and rotation, not cause. No temperature trace or independent mount measurement was recorded. Do not transfer the paper's magnitude or warm-up time to this Pi. |
+
 ## Ideas from other sources
 
 Not papers: design sketches, chat exports and similar. Nothing here is evidence until we measure it.
