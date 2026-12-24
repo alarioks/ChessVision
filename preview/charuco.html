@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ChessVision | ChArUco calibration</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101312;color:#f4f6f5;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1440px;margin:auto;padding:24px}
+header,section,dl>div{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{flex-wrap:wrap;border-bottom:1px solid #39413e;padding-bottom:16px}
+h1{font-size:21px;margin:0}
+small,dt,summary{color:#bfc8c5}
+article{display:grid;grid-template-columns:minmax(0,1fr) 276px;gap:24px;margin-top:24px}
+figure{margin:0;min-width:0}
+.image{background:#070908;aspect-ratio:16/9;display:grid;place-items:center}
+img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain}
+[hidden]{display:none}
+section{margin-top:10px;flex-wrap:wrap;font-size:14px}
+#status{color:#ffc874}
+#status.ready{color:#7debb1}
+dl{margin:0}
+dl>div{border-bottom:1px solid #39413e;padding:10px 0}
+dd{margin:0;font-variant-numeric:tabular-nums}
+progress{width:100%;accent-color:#7debb1;height:6px}
+button{background:#7debb1;color:#082c1c;border:0;border-radius:6px;width:100%;height:48px;font:600 17px system-ui;cursor:pointer}
+button:disabled{background:#343a38;color:#b7bfbb;cursor:default}
+output{display:block;min-height:44px;padding:8px 0;font-size:14px}
+summary{cursor:pointer;margin-bottom:8px}
+@media(max-width:800px){main{padding:14px}article{grid-template-columns:1fr;gap:12px;margin-top:14px}dl>div{padding:6px 0}}
+</style>
+<main>
+  <header><h1>ChessVision / ChArUco</h1><small id="folder"></small></header>
+  <article>
+    <figure>
+      <div class="image"><img hidden id="live" alt="Live camera with detected corners"></div>
+      <section><span id="status" role="status">Connecting to camera...</span><small>2304 &times; 1296 PNG</small></section>
+    </figure>
+    <aside>
+      <dl>
+        <div><dt>Corners</dt><dd id="corners">... / 54</dd></div>
+        <div><dt>Lens position</dt><dd id="lens">...</dd></div>
+        <div><dt>Target focus</dt><dd id="focus">...</dd></div>
+        <div><dt>Saved views</dt><dd id="count">0 / 25</dd></div>
+      </dl>
+      <progress id="progress" value="0" max="25" aria-label="Saved views"></progress>
+      <button disabled id="capture">Capture</button>
+      <output id="message"></output>
+      <details open><summary>Last capture</summary>
+        <div class="image"><small id="empty">No saved views</small><img hidden id="last" alt="Last saved view"></div>
+      </details>
+    </aside>
+  </article>
+</main>
+<script>
+const el = id => document.getElementById(id);
+const capture = el('capture'), live = el('live');
+let token, saving = false, saved = -1, version = 0;
+function statusText(text, ready = false) {
+  el('status').textContent = text;
+  el('status').classList.toggle('ready', ready);
+  capture.disabled = !ready;
+}
+async function refresh() {
+  const current = version;
+  try {
+    if (saving) return;
+    const response = await fetch('/frame.jpg', {signal: AbortSignal.timeout(5000)});
+    if (!response.ok) throw Error();
+    const data = JSON.parse(response.headers.get('X-Frame'));
+    const url = URL.createObjectURL(await response.blob());
+    const next = new Image();
+    next.src = url;
+    await next.decode();
+    if (current !== version) { URL.revokeObjectURL(url); return; }
+    URL.revokeObjectURL(live.src);
+    live.src = url;
+    live.hidden = false;
+    token = data.token;
+    el('folder').textContent = 'data/calibration/' + data.folder;
+    el('corners').textContent = data.corners + ' / 54';
+    el('focus').textContent = data.focus.toFixed(3);
+    el('lens').textContent = data.lens == null ? 'Unknown' : data.lens.toFixed(3);
+    el('count').textContent = data.count + ' / ' + data.limit;
+    el('progress').value = data.count;
+    if (saved !== data.count) {
+      saved = data.count;
+      el('last').hidden = !saved;
+      el('empty').hidden = !!saved;
+      if (saved) el('last').src = '/last.jpg?' + saved;
+    }
+    statusText(data.reason || 'Live / Ready', !data.reason);
+  } catch {
+    if (current === version) statusText('Camera disconnected. Reconnecting...');
+  } finally {
+    setTimeout(refresh, 120);
+  }
+}
+capture.onclick = async () => {
+  if (saving || capture.disabled) return;
+  saving = true;
+  version++;
+  statusText('Saving...');
+  el('message').textContent = '';
+  try {
+    const response = await fetch('/capture', {method:'POST', headers:{'X-Capture':token},
+                                               signal:AbortSignal.timeout(10000)});
+    el('message').textContent = (response.ok ? 'Saved ' : '') + await response.text();
+  } catch {
+    el('message').textContent = 'Save unconfirmed. Check the view count.';
+  } finally {
+    saving = false;
+  }
+};
+refresh();
+</script>
+</html>

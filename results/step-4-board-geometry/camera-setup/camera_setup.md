@@ -1,6 +1,11 @@
 # Camera position and board locking
 
-Physical measurements are pending. Use the measured board dimensions and king height. Keep the camera and board fixed through both positions and the still sequence at each angle.
+Physical measurements recorded: 305 mm overall width and depth, 38 mm squares
+(304 mm playing span), 80 mm king height and 30 mm markers. All four markers
+were confirmed flat and level with the playing surface, with gaps of about
+5 mm. The model uses 5 mm for both axes at all four corners.
+
+Keep the camera and board fixed through both positions and the still sequence at each angle.
 
 ## Pi measurements
 
@@ -20,6 +25,29 @@ For each angle, record the marker visibility count out of 50 and the number of v
 | 30° (approximate) | 49 | 48 | 1.519963 | 1.524954 | pending | | Final crops: d8 crown touches top edge in both positions; e8 fits in starting position. |
 | 45° | pending | | | | | | |
 
+## December 23 field captures
+
+| Pi folder under `data/setup/` | Four markers / 50 | Valid pairs / 49 | Locked difference | Per-frame difference |
+|---|---:|---:|---:|---:|
+| field-30deg-20261223-184653 | 45 | 40 | 1.65442 | 1.65335 |
+| field-45deg-20261223-185007 | 35 | 26 | 1.85360 | 2.04408 |
+| field-overhead-20261223-191039 | 50 | 49 | 1.51063 | 1.51355 |
+
+The earlier 30-degree attempt lacks comparison.json and is excluded.
+Overhead had the best marker visibility in these runs. Final angle selection
+still needs crop inspection and any measured heights. The new raw captures
+remain on the Pi pending DVC publication.
+
+Empty-board runs under `data/experiments/`: `empty-board-20261223-182511`
+averaged 2.58 warped px after correcting marker 3's orientation in software.
+In `empty-board-20261223-182823`, marker 3 was physically corrected but marker
+0 went undetected automatically. Manually assisted detection gave 2.84
+warped px across 10 frames. Neither result is an automatic-detector pass.
+
+The `move-e2-e4-20261223-191925` pair flagged e2 and e4 under both fixed and
+updated alignment at a threshold of 5 intensity levels. Both also flagged
+e5 incorrectly. This is one labeled move, not a threshold validation.
+
 ## Phone-photo grid checks (Step 4.7)
 
 Replayed the same three originals in `data/phone_tests` using `detect_markers`
@@ -38,9 +66,8 @@ Changing the square size from 55 to 38 mm and the uniform marker gap from
 The grid spans 304 mm (8 x 38), distinct from the 305 mm overall board.
 The 80 mm king height affects crops, not this calculation.
 
-The residual exceeds the 1 px target. Verify each marker's horizontal and
-vertical offsets and height relative to the playing surface. Evaluate the Pi
-camera separately: these phone photos cannot establish a Pi lens error.
+The residual exceeds the 1 px target. The phone photos cannot establish
+a Pi lens error; the separate Pi replay follows.
 
 ## Pi photo replay: measured geometry
 
@@ -91,13 +118,19 @@ Fresh ten-minute trial at the experimental 2.500 camera px threshold, with the c
 
 ## Decision for recording
 
-Use the tested 30° setup and specification lens profile as the provisional recording baseline. Its locked and per-frame still differences were nearly identical. A normal a8 rook can obscure marker 0. Crop containment on d8 remains borderline even at the final 75 mm setting. Overhead and 45° full crop comparisons, measured board geometry and the final lens decision remain open.
+Use the tested 30° setup and specification lens profile as the provisional recording baseline. Its locked and per-frame still differences were nearly identical. A normal a8 rook can obscure marker 0. The original crop test used a 75 mm estimate and barely contained the d8 crown. Crop fit with the measured 80 mm height, overhead and 45° full crop comparisons, and the final lens decision remain open.
 
 The optional field command `python -m tools.check_bump --table-roi 474 572 75 62` uses the tape coordinates from the saved 2304 x 1296 view. After reframing, choose a fresh patch entirely on the tape. The command requires visible marker 0 at startup. It measures local movement at a8 relative to the tape, skips missing observations, and latches one event after three consecutive shifts above 1 px. This local measurement may miss a rotation about a8; absolute camera alignment is a separate check.
 
 Mac replay using the ArUco centre and tape patch measured 0.18 px for the still pair and 2.80 px for the nudge pair. Repeating the nudge endpoint exercised the event latch. The two photos per pair do not measure a ten-minute live false-alarm rate or sensitivity to a measured 1 mm nudge.
 
 ## Conditional lens calibration
+
+Three Pi calibration attempts yielded RMS errors of 0.676 px (25 usable
+views), 0.699 px (24), and 0.674 px (25, live capture at the original board
+focus). None passed the 0.5 px gate or improved the original board-photo
+marker fit in an offline undistortion check. Keep the specification profile
+provisionally. The third run is `data/calibration/live-20261223-173603`.
 
 Print [the ChArUco sheet](../print-targets/charuco_a4_300dpi.png) on A4 at actual size and mount it flat. Seven squares should span 175 mm. If boxes miss pieces near the edges or errors stay well above 1 px, check the board measurements and marker placement, then test calibration. Use 15–25 distinct Pi images with the target tilted and distributed across the frame, keeping focus and resolution consistent with the board sessions.
 

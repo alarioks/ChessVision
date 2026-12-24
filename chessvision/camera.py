@@ -11,7 +11,7 @@ import numpy as np
 class PiCamera:
     """Start the camera, let automatic controls settle, then lock them."""
 
-    def __init__(self):
+    def __init__(self, *, lens_position=None):
         # Keep folder playback usable on computers without the Pi camera stack.
         from libcamera import controls
         from picamera2 import Picamera2
@@ -30,7 +30,7 @@ class PiCamera:
                 "ExposureTime": metadata["ExposureTime"],
                 "AnalogueGain": metadata["AnalogueGain"],
                 "ColourGains": tuple(metadata["ColourGains"]),
-                "LensPosition": metadata["LensPosition"],
+                "LensPosition": metadata["LensPosition"] if lens_position is None else lens_position,
             }
             camera.set_controls({
                 "AeEnable": False,
@@ -49,6 +49,14 @@ class PiCamera:
     def capture(self) -> np.ndarray:
         """Return one H × W × 3 uint8 frame. Picamera2 RGB888 stores BGR bytes."""
         return self._camera.capture_array("main")
+
+    def capture_with_metadata(self):
+        """Pair pixels and settings from the same completed request."""
+        request = self._camera.capture_request()
+        try:
+            return request.make_array("main").copy(), request.get_metadata()
+        finally:
+            request.release()
 
     def settings(self) -> dict:
         """Return the four requested manual values for camera.json."""
