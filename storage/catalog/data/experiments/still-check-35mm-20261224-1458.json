@@ -1,0 +1,122 @@
+{
+  "capture_revision": "533d0f59801c02c62edccf9cc73417848e509ce7+local-config-and-recorder",
+  "captured_at": "2026-12-24T14:58:20.865747-06:00",
+  "files": {
+    "board.json": [
+      3760,
+      "e8a77dac0d875112d8932bf4e30b1abfb459bf3b988722669c0782dec02f8809"
+    ],
+    "camera.json": [
+      158,
+      "1e1bd1ab5b00bbb959897491b93edd3da078a41ce99a46b0e3698a0b4822acf9"
+    ],
+    "frames.csv": [
+      1313,
+      "7dd827b5e4142f60653ab80fa0e1775a3092a728fa207665f5b3de8226699561"
+    ],
+    "frames/frame_000000.png": [
+      5185333,
+      "2b4973e2d13148b73a228ce5d61b83ebd51e5dc8d36b9de50ac0813cd48d032f"
+    ],
+    "frames/frame_000001.png": [
+      5185316,
+      "b0a64281ac033e9b4a1cb3b9276056cce47b17dca216782b768d645ad08deb67"
+    ],
+    "frames/frame_000002.png": [
+      5185159,
+      "3d501d88f7372284b6962ca92d1d059f98b1fd3fdafb21e27b6194fae866d653"
+    ],
+    "frames/frame_000003.png": [
+      5186326,
+      "cc012feaf90c684e182f4ec41aa70bb3b8db162780478105b2a8c5a5ca9c44dd"
+    ],
+    "frames/frame_000004.png": [
+      5186147,
+      "7569c15aed220782f0cfc564684ae1740853fab4228285e517d9f9a826781547"
+    ],
+    "frames/frame_000005.png": [
+      5184793,
+      "ff9e3195132dd81064bb2965aec02e210f85c4e6f46eb7548b5cf370d1228183"
+    ],
+    "frames/frame_000006.png": [
+      5183538,
+      "4d60a33eb1a5d7330a8e1fca1a89da70775f3ad175a48267d046fdbc7d19eba4"
+    ],
+    "frames/frame_000007.png": [
+      5183065,
+      "28b791cb40e728ef5bf44517ceab1a694bcb796dd6bd76eaecfe0ef45b93dd6a"
+    ],
+    "frames/frame_000008.png": [
+      5184156,
+      "13c2dc8906466ad58afc37bfc5800c2ce7e847dbaad4193a5d76d655deb8cfdf"
+    ],
+    "frames/frame_000009.png": [
+      5181820,
+      "8b53c9a5987b23fa02b1859189f8e35fdcd85a962473a2d569ac7f4e7f717b6f"
+    ],
+    "frames/frame_000010.png": [
+      5182272,
+      "e4cb16ce4afd01e8173db020262eb02ce24444092ba536abfab1ca6f0f16c075"
+    ],
+    "frames/frame_000011.png": [
+      5182945,
+      "92d29461eaf152e911e04b4f23d0f469902109a2005d934835b5949c20bdef63"
+    ],
+    "frames/frame_000012.png": [
+      5183312,
+      "8a49a409697b5c29585247c12fd32c231dafc1c37d473def8b37946d9047046a"
+    ],
+    "frames/frame_000013.png": [
+      5181495,
+      "3c724ca670ee9f3385d679731347d40bed2bf69ab2d0ea040615c2896d322a35"
+    ],
+    "frames/frame_000014.png": [
+      5182345,
+      "c4510331f11164b801c59fc2479624d0c07f6aae39adda7dc1ebf1ed6030ce0b"
+    ],
+    "frames/frame_000015.png": [
+      5182302,
+      "dc501f555cf67ec7fbd1da73229182b7bbd2a44cfd5fedd9c23c7c319a0da8b2"
+    ],
+    "frames/frame_000016.png": [
+      5181451,
+      "e5aa29899aca84e9e5e495606ee51f9dbcfefa113f916230d029139ac9de9ec8"
+    ],
+    "frames/frame_000017.png": [
+      5181088,
+      "31401d9efd71e17140d1c5b9940af6945707b1fcb795cc2a3ae7807865defd53"
+    ],
+    "frames/frame_000018.png": [
+      5180194,
+      "ebd74eb5f728af093602579bcc7437743096aba66b63588ce48ddbe873e8a7b6"
+    ],
+    "frames/frame_000019.png": [
+      5181578,
+      "ec08f543eb709afda8ab9032bae17661c252c2cf176b8b18cf58a162c5a04b53"
+    ],
+    "frames/frame_000020.png": [
+      5180809,
+      "b963af973056e7adf252109228a9b78294514c1d1bc14249932f60f600499620"
+    ],
+    "frames/frame_000021.png": [
+      5180007,
+      "d08bc854259048e3d21b51eed5d0b2512811750bb74ab0616dc1b7175f4c1ff3"
+    ],
+    "frames/frame_000022.png": [
+      5180854,
+      "3613677d83a28412d66aba55c070e167d60cb2ff8112b2f0b3eb5be5ad3a62b4"
+    ],
+    "intrinsics.json": [
+      313,
+      "6edb40a41a7a322b1221d86b841a78a78e9341748658008c4797f5027a882e9c"
+    ]
+  },
+  "path": "data/experiments/still-check-35mm-20261224-1458",
+  "settings": [
+    "board.json",
+    "camera.json",
+    "intrinsics.json"
+  ],
+  "source": "pi",
+  "status": "imported"
+}

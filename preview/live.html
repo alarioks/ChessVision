@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ChessVision · Live inspection</title>
+<style>body{font:16px system-ui;background:#141c22;color:#edf3f5;max-width:1200px;margin:24px auto;padding:0 16px}section{display:flex;gap:16px;flex-wrap:wrap}figure{margin:0;flex:1;min-width:300px}img{width:100%;background:#22313b}input{width:min(95%,700px);padding:10px}button{padding:12px;margin:12px 0}pre{white-space:pre-wrap;background:#22313b;padding:16px}small{color:#b8c9d4}</style>
+<h1>ChessVision · Live inspection</h1><p>Move a piece or change the lighting and watch which squares are highlighted. A still image does not guarantee an unobstructed board.</p>
+<section><figure><figcaption>Camera</figcaption><img id="camera" alt="Live camera"></figure><figure><figcaption>Aligned board · orange squares are change candidates</figcaption><img id="board" alt="Aligned board"></figure></section>
+<p>Before setting a reference, remove hands and objects and wait for stillness. Enter squares that you can verify are empty. During testing, keep these controls empty; if a piece lands on one, set a new reference with updated controls.</p>
+<label>Verified empty squares<br><input id="empty" placeholder="a3 b3 c3 d3 e3 f3 g3 h3 a6 b6 c6 d6 e6 f6 g6 h6"></label><br>
+<button id="reference">Set this clear position as reference</button><p id="message" role="status"></p><pre id="status">Connecting…</pre>
+<small>Reference changes are manual. No piece recognition, automatic move acceptance or PGN generation is performed. Frames remain in RAM.</small>
+<script>
+const statusBox=document.querySelector('#status');
+document.querySelector('#reference').onclick=async()=>{try{const r=await fetch('/reference',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({empty:document.querySelector('#empty').value})});document.querySelector('#message').textContent=await r.text()}catch(e){document.querySelector('#message').textContent='Connection lost'}};
+async function poll(){try{const r=await fetch('/status');if(!r.ok)throw Error();const s=await r.json();statusBox.textContent=(Date.now()/1000-s.updated_at>3?'STALE CAMERA DATA\n':'')+JSON.stringify(s,null,2);for(const key of ['camera','board'])document.querySelector('#'+key).src='/'+key+'.jpg?t='+Date.now();if(s.error)document.querySelector('#message').textContent=s.error}catch(e){statusBox.textContent='Disconnected — check the Pi service'}setTimeout(poll,500)}poll();
+</script></html>

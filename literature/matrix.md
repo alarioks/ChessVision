@@ -35,7 +35,7 @@ These are challenges to [our design](../PLAN.md#decisions-so-far), not proof tha
 
 5. **Stillness does not mean the move is finished.** [Wallbridge, §3.2](../papers/stage-2-main/Wallbridge-2022-Chessboard-State-Prediction-with-Multitask-Learning.pdf) reports a failed game after accepting a rook placement before the player finished moving it. **Our deduction:** two still frames can also contain a stationary hand or an intermediate legal position. **Open:** test hand presence, pauses, staged castling/captures and revision behaviour (Steps 5/9); do not equate low motion with a clear board.
 
-   → **Resolved (Step 2 discussion):** the board counts as clear only when it is still **and** a narrow edge band just outside the playing area is unchanged (an arm must cross the board's outline to reach a square). The band reference updates after ~3 s of stillness with no square changes (captured pieces, clock, shadows). Cost ~1 ms per frame. Revision rule extended: if the same piece moves again before the opponent replies, re-score from the position before the accepted move (Step 9, 9.4). New tests: resting hand, piece put down then moved, captured pieces in the band (Steps 5 and 9). Backup if needed: a "hand" class in the occupancy model.
+   → **Initial hypothesis (Step 2 discussion, failed the 5.10 physical checks):** the board counts as clear only when it is still **and** a narrow edge band just outside the playing area is unchanged (an arm must cross the board's outline to reach a square). The band reference updates after ~3 s of stillness with no square changes (captured pieces, clock, shadows). Cost ~1 ms per frame. Revision rule extended: if the same piece moves again before the opponent replies, re-score from the position before the accepted move (Step 9, 9.4). New tests: resting hand, piece put down then moved, captured pieces in the band (Steps 5 and 9). Backup if needed: a "hand" class in the occupancy model.
 
 6. **Occupancy checks cannot guarantee detection of every wrong record.** Masouris & van Gemert discuss failures from incorrect prior states and same-colour piece swaps. **Our deduction:** swapping two occupied pieces leaves occupancy unchanged; several missed moves can also restore the same occupancy pattern. This directly challenges the plan's claim that a missed move “always shows up.” **Open:** consider periodic type/colour checks and test ambiguous multi-move recovery, not just occupancy (Steps 8/9).
 
@@ -60,6 +60,22 @@ These are challenges to [our design](../PLAN.md#decisions-so-far), not proof tha
 | [Garrido-Jurado et al., 2014, ArUco](https://doi.org/10.1016/j.patcog.2014.01.005), sections 3-4 and vertex jitter experiment | A dictionary separates binary codes, including rotations, to identify a tag despite limited bit errors. Corner refinement is a separate geometric estimate. | OpenCV's `DICT_4X4_50` has 50 four-by-four codes and reports a one-bit correction capacity. That does not recover a hidden border. Even with the right IDs, marker 0 and 1 angles disagreed with the model across refinement methods. |
 | [Zhang, A Flexible New Technique for Camera Calibration](https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/tr98-71.pdf), sections 2 and 5.3 of the extended report | Different views of a plane constrain the camera matrix (focal lengths and image centre). Distortion and errors in the assumed pattern geometry are distinct. The report tests sensitivity to systematic non-planarity. | The measured layout improved our [marker fit](../results/step-4-board-geometry/camera-setup/camera_setup.md). Undistorting with the third trial profile did not. Neither result proves the paper was bent or the lens distortion was zero. |
 | [Handel, 2009, camera warm-up](https://www.jstage.jst.go.jp/article/ipsjtcva/1/0/1_0_12/_article/-char/en) | In the cameras studied, warming displaced the sensor relative to the optics and shifted image features. The effect depended on the camera. | The [wall runs](../results/step-4-board-geometry/drift/drift-diagnosis.md) show image shift and rotation, not cause. No temperature trace or independent mount measurement was recorded. Do not transfer the paper's magnitude or warm-up time to this Pi. |
+
+## Step 5 papers
+
+| Paper | Frame selection | Move evidence | Reported result | Implication for ChessVision |
+|---|---|---|---|---|
+| [Koray & Sümer, 2016](koray-sumer-2016.md) | Global colour-change event relative to last accepted board | Square occupancy and piece colour from Lab references | 162/164 moves across three games | Exposure and lighting matter. A global event cue needs a separate check before committing. |
+| [Piškorec et al., 2011](piskorec-et-al-2011.md) | Quiet interval against an anchor frame | Overhead occupancy and side-view SVM | 53/63 reconstructions on one scripted sequence | Test anchored stillness. The authors explicitly report the stationary-hand failure mode. |
+| [Hack & Ramakrishnan, 2014](hack-ramakrishnan-2014.md) | Before/after snapshots; completion trigger unspecified | Directional colour changes and spillover-aware candidate scoring | Two of five games with zero reported wrong moves | Model piece spillover separately from hand occlusion. Track first wrong commit as well as per-move results. |
+
+**Next experiment.** Label sampled frames or precise time intervals as readable
+or obstructed, with uncertain transitions separate. Compare the existing
+stillness plus edge-band baseline against a board-area readability check on
+the same 5.10 footage. Include stationary hands and harmless rim changes.
+Record false clears, missed readable frames and time from the first clear
+view to recovery. Use fresh recordings for validation. Later, test whether
+legal-move scoring and temporal confirmation reduce wrong PGN commits.
 
 ## Ideas from other sources
 

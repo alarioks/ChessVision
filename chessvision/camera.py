@@ -1,5 +1,7 @@
 """Capture OpenCV BGR frames from a Camera Module 3 or a recorded session."""
 
+from __future__ import annotations
+
 import re
 import time
 from pathlib import Path

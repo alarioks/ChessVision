@@ -1,0 +1,270 @@
+{
+  "capture_revision": "533d0f59801c02c62edccf9cc73417848e509ce7+local-config-and-recorder",
+  "captured_at": "2026-12-24T16:08:26.564613-06:00",
+  "files": {
+    "board.json": [
+      3773,
+      "f70a30af76b75c921a6cc251f3434624e28cf331055388caa376f27082d75672"
+    ],
+    "camera.json": [
+      160,
+      "8fe263caf9e1df90fc1f4dc2ddb6c0af2626eed9d0881cb482b8647275e15188"
+    ],
+    "frames.csv": [
+      3445,
+      "2505421045ddf7c44eec531596ca5686f4102837fe353bfd840da05f7d7558be"
+    ],
+    "frames/frame_000000.png": [
+      4840326,
+      "51d172450f0321a925ea5f364c39ee5619fed95dafc0eba90a7131f735ece017"
+    ],
+    "frames/frame_000001.png": [
+      4838515,
+      "685dc2a206c1791bcbec85101e9104dc54bc8404fcdb7758ec0c455149f29c7e"
+    ],
+    "frames/frame_000002.png": [
+      4841144,
+      "f1426e1c62a5675088f63d36cff4fec0bf768a427a8505167d406ebe9ded538e"
+    ],
+    "frames/frame_000003.png": [
+      4839993,
+      "f803d7de95fa48c861257ff38f9ad9a4bef22b51b18d8bcf6d6f0afe7bdb6090"
+    ],
+    "frames/frame_000004.png": [
+      4836403,
+      "a7ee9fed5d80e22ee03ee1c8f0557b4567b49470c13311e6563ad71e478b7ddd"
+    ],
+    "frames/frame_000005.png": [
+      4843018,
+      "e0edb7f53459db1333c2c1f642b17dcad82969ed9ceeb292f839b97a309b2860"
+    ],
+    "frames/frame_000006.png": [
+      4844484,
+      "7318feec8ba9d44482c1596a0d0a9fa1561512e06f1e14e48d0cc197476e7cfe"
+    ],
+    "frames/frame_000007.png": [
+      4847048,
+      "ae57163537f35a6469752f464e7338ee6a0e407a2ab4fe518ad2dc42fb0da463"
+    ],
+    "frames/frame_000008.png": [
+      4847116,
+      "cdb37b2a5ff860b495917f222fda81f58593f35b38462a63e8d4671a0cdb678f"
+    ],
+    "frames/frame_000009.png": [
+      4850349,
+      "2d8300849bd274f4331e759b32330eb0a10d2aa9ca870e857ef77f91d5ff84e7"
+    ],
+    "frames/frame_000010.png": [
+      4844206,
+      "52b0c0c38112a7931dfdabe3c3c602a32ac94a8df4f53533937d230ab77affcf"
+    ],
+    "frames/frame_000011.png": [
+      4841213,
+      "d7d5001f6e9ac23e52b46b5c695f058d050e376523c4c80698733407874e489a"
+    ],
+    "frames/frame_000012.png": [
+      4832149,
+      "3b5183c46bf1e8f1cc3f7a4658c2765960ec6574eb0b56a4caae26c2c72d4996"
+    ],
+    "frames/frame_000013.png": [
+      4772123,
+      "54ea4fb8bc57bf3cf218ac89e933f3a438308f3b1df4562a9ca542d9cc013573"
+    ],
+    "frames/frame_000014.png": [
+      4416070,
+      "58ec4c1744736fa6de22891965c12c0a02b80ac8fae0b195fd0cb00319709e9d"
+    ],
+    "frames/frame_000015.png": [
+      4581787,
+      "5edef31a249988673be2a122faf4f732783ed526bfbdb018a925731988b859dd"
+    ],
+    "frames/frame_000016.png": [
+      4746245,
+      "e8f76c37feb7b01cb44a0cb3b42a05841d41379a7fcc377947d3210dc1c8fa3a"
+    ],
+    "frames/frame_000017.png": [
+      4648305,
+      "24da20b43afd6f1e8cef67bf36c4fbfbd5835cd68ba565851fb51aec7d434ab9"
+    ],
+    "frames/frame_000018.png": [
+      4467939,
+      "5d6df15ef38d2619683f0b830daa4419888c30334eab5964f778d2aac43e7fa2"
+    ],
+    "frames/frame_000019.png": [
+      4464296,
+      "3ed6d61c4e162020abaa60cbf27ae24a2403c074845273f11fcdeaac3ea011f4"
+    ],
+    "frames/frame_000020.png": [
+      4681591,
+      "81a831abccb856d22ed1ba08c00c85ebdba544cb31bcd513572451f147f33d78"
+    ],
+    "frames/frame_000021.png": [
+      4659381,
+      "da312eb623efb15e9b1cff8468f36c28bb17f1188c5d95990ea3f16bdf6a9575"
+    ],
+    "frames/frame_000022.png": [
+      4661440,
+      "b92f4243633ecad57f711c375852c083b0339e196a1ea58368cfbeb1bc7b5407"
+    ],
+    "frames/frame_000023.png": [
+      4581212,
+      "f0e71041a5b92876c1cceaa373d2f7eb5fab1d6e9e706e4fc7aa6863e9572e95"
+    ],
+    "frames/frame_000024.png": [
+      4630044,
+      "96b87f78cf388861b46617aed52ffd64e1e5f88bf6c59c25be1636ea2e4054d7"
+    ],
+    "frames/frame_000025.png": [
+      4636381,
+      "12b7a127892c9e0f413816658ae3fab9c253df4fe0ce30f4e6599a1fcadc022c"
+    ],
+    "frames/frame_000026.png": [
+      4632799,
+      "724a047ada53fa1a7e078281d508686f2463e363134c50abb4999eb3b7082c45"
+    ],
+    "frames/frame_000027.png": [
+      4527131,
+      "80436bb20664e3bcf76c239f9a1c7de2fd5a2bc2ffe28f884de950404441b0c1"
+    ],
+    "frames/frame_000028.png": [
+      4212680,
+      "1c68e50d9698271cb096d22816894e3309645dc41a49e993eab20296809924a3"
+    ],
+    "frames/frame_000029.png": [
+      4394916,
+      "cd7ddf1a8686e9d6f637fa0f7d16b468e4a955bdb09d691831ca94f56bdedf0e"
+    ],
+    "frames/frame_000030.png": [
+      4554967,
+      "6c7a65ca17a3f9cc1b53a1a489d121dacec2b0676a37a850902fdcd83439a15b"
+    ],
+    "frames/frame_000031.png": [
+      4436775,
+      "669f51ee4aa79de522442e3281cb445485db32640268cb05c11254fd70c3a26f"
+    ],
+    "frames/frame_000032.png": [
+      4590384,
+      "c80ac7ebde1bf2a2f73d40f153fd7a46ceab7c3a350a6f7b45d1dd697b2e896f"
+    ],
+    "frames/frame_000033.png": [
+      4609553,
+      "c2495705e9cfbb898b817bcba4ef4114bb42010842ff2132287068b5c1530f91"
+    ],
+    "frames/frame_000034.png": [
+      4577552,
+      "348ed96909acec11c34030f544491e8c5f55075c2eec126abd067a0520a6180b"
+    ],
+    "frames/frame_000035.png": [
+      4549077,
+      "41f3c62a3cbc2faa67fef00cfe1087b6383777f7df0b38e4be38326108062e75"
+    ],
+    "frames/frame_000036.png": [
+      4532727,
+      "33cd62295d57b24a5e2e3e03d854f8cb1041f7a59eb692205cb5e38697897058"
+    ],
+    "frames/frame_000037.png": [
+      4548969,
+      "ffe58a50e224fe520c0c19a4e80f3d0e137f8ce349f8f95a65b75553a338b546"
+    ],
+    "frames/frame_000038.png": [
+      4542566,
+      "ea2a4132c81e11cff02fc3703f33f0c42032a9dcda9838942d44d4dda5975661"
+    ],
+    "frames/frame_000039.png": [
+      4527406,
+      "b51734a56856bb4a46fd2b683f6aec592237bf69ab6c0fe201d6c8798eb3c714"
+    ],
+    "frames/frame_000040.png": [
+      4532721,
+      "08c7dcbd80ebb3ebd964d41acb15ea1a94391c835a61c8ccd8f19355bbd12258"
+    ],
+    "frames/frame_000041.png": [
+      4539294,
+      "5687cad3dc4b6004ad5b93291957cf6c6be5d9dc41c964019a5029a689f41a2d"
+    ],
+    "frames/frame_000042.png": [
+      4546591,
+      "68d20fc0d876115abd6de892a0562e42c5affd53031ec94d5e8fa94a5c7c02f2"
+    ],
+    "frames/frame_000043.png": [
+      4558386,
+      "f11e65bafaf30764aba30a272506e26b2508d52f9c758fb0a76df2e3c781e99c"
+    ],
+    "frames/frame_000044.png": [
+      4565555,
+      "a0ad68204bb1ce55e027c2074cfe0c6c766b6148e45f3a5c2ed034493c59b0e6"
+    ],
+    "frames/frame_000045.png": [
+      4607642,
+      "52e61af688f25a3387a51c3d81ab0bcb7d226c8001c1d1672556d0467fddfcb1"
+    ],
+    "frames/frame_000046.png": [
+      4611787,
+      "47f126ffdebba2f0e6b71ce989f032b19f98ce5cde63550319064d5520587e94"
+    ],
+    "frames/frame_000047.png": [
+      4666631,
+      "162b13ca8a4271cdaf4ea92c5fafb6c1eb792e6f7b4b88e53e0fc66e86349cea"
+    ],
+    "frames/frame_000048.png": [
+      4663029,
+      "c2f1ff5c0da038ddd2e59a821a65f9edbb21c1d51ba847fe6a0d26bec3cf3581"
+    ],
+    "frames/frame_000049.png": [
+      4657256,
+      "c41e99e9f5fba73005d397b9ac26ebf415de30a721a6958ecbb9c58df923e595"
+    ],
+    "frames/frame_000050.png": [
+      4664797,
+      "96c3335e5db4932a4e9af03e6bc93fd06375ad6f9e41cee1b21e865d4dfef25a"
+    ],
+    "frames/frame_000051.png": [
+      4664550,
+      "495d7a31e5ac8241223acaeeb0a6f710bd9ba1a0c85303d4544cd564b54802eb"
+    ],
+    "frames/frame_000052.png": [
+      4667690,
+      "812c70152a6efed142fffbbc342e303a915bdc4bcac2e04402c07e1d971b3ac7"
+    ],
+    "frames/frame_000053.png": [
+      4662015,
+      "06331be646855737c7d7a632a7b0912318a265bbd5c0381fe207c0b8618d4b7d"
+    ],
+    "frames/frame_000054.png": [
+      4665896,
+      "09e336aebf1e3b64ba3833affb32e95f56b132353873f0c88383e9850dae50dc"
+    ],
+    "frames/frame_000055.png": [
+      4668463,
+      "5938fc79e68cc531540eec5cee722684ae8e7bfd0eadce0862726cbebd37cf14"
+    ],
+    "frames/frame_000056.png": [
+      4665234,
+      "6828b64a473e0022202d8bfe377ec346bdca3c6e59fbb5046fe78a3856fc4a94"
+    ],
+    "frames/frame_000057.png": [
+      4668595,
+      "aae596040f5fa0f0934746d3d2e6163fa4b9628a9482eeef4d514fe869717c80"
+    ],
+    "frames/frame_000058.png": [
+      4661333,
+      "146dc0efae52ecaf8e27d61debc3301066208bcd6ba1d54195d100f4168fd8e9"
+    ],
+    "frames/frame_000059.png": [
+      4684070,
+      "837efe35dbf6699ec342a8f6c9ef2106dd4d82a1f62de7d4bead54bac84e2df3"
+    ],
+    "intrinsics.json": [
+      313,
+      "6edb40a41a7a322b1221d86b841a78a78e9341748658008c4797f5027a882e9c"
+    ]
+  },
+  "path": "data/experiments/shadow-35mm-20261224-160821",
+  "settings": [
+    "board.json",
+    "camera.json",
+    "intrinsics.json"
+  ],
+  "source": "pi",
+  "status": "imported"
+}

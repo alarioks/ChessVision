@@ -1,0 +1,5 @@
+group,observations,candidate_crops,full_board_crops,median,maximum,reduction_percent
+all_move_endpoints,49,346,3136,5,32,88.96683673469387
+accepted_move_endpoints,41,207,2624,5,15,92.11128048780488
+still_obstructed_frames,173,914,11072,5,17,91.7449421965318
+still_readable_frames,569,4044,36416,7,21,88.89499121265378

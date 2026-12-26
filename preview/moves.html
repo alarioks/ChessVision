@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ChessVision · Guided capture</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101816;color:#edf4ec;font:16px system-ui,sans-serif;--green:#aef5bc;--muted:#a3b7b1}
+main{width:min(1120px,94vw);margin:0 auto;padding:20px 0}
+header,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding-bottom:15px;font-weight:650}
+strong{color:var(--green)}
+small,.label{font-size:12px;letter-spacing:1.6px;text-transform:uppercase;color:var(--muted);font-weight:650}
+progress{width:100%;height:6px;appearance:none;display:block;border:none;background:#30443c}
+progress::-webkit-progress-bar{background:#30443c}
+progress::-webkit-progress-value{background:var(--green)}
+.layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(330px,1fr);gap:32px;margin:22px 0}
+section{min-width:0}
+#feed{position:relative;width:min(100%,69vh);margin:14px auto 0;aspect-ratio:1;background:#20342d}
+#feed img,#overlay{position:absolute;inset:0;width:100%;height:100%}
+#overlay{pointer-events:none}
+aside{background:#192522;border:1px solid #30423b;border-radius:18px;padding:23px}
+h1{font-size:clamp(36px,5vw,58px);letter-spacing:-.04em;line-height:1.1;margin:8px 0}
+p{margin:8px 0 16px;line-height:1.4;color:#d2ded8}
+#piece{font-size:20px;font-weight:600}
+#note{min-height:45px}
+#target{width:min(100%,31vh);aspect-ratio:1;margin:10px auto 15px;display:grid;grid-template-columns:repeat(8,1fr);background:#15201c}
+#target div{display:grid;place-content:center;position:relative;font: min(3.3vh,7vw) 'Apple Symbols','DejaVu Sans',serif;color:#12201b}
+#target .white{color:#fff;text-shadow:0 1px 2px #000,0 0 1px black}
+#target .mark{box-shadow:inset 0 0 0 3px #82ffad}
+button{font:inherit;font-weight:650;color:#142417;border:none;border-radius:10px;padding:14px;cursor:pointer}
+#save{background:var(--green);width:100%;font-size:18px}
+button:disabled{background:#35443f!important;color:#a5b4ae;cursor:default}
+#undo{background:transparent;color:#cad9d1;border:1px solid #43564c;padding:9px 14px;font-size:14px}
+#undo:disabled{visibility:hidden}
+#msg{font-size:14px;color:var(--green);font-weight:550}
+#tip{font-size:14px;color:var(--muted);margin:10px 0 0;text-align:center}
+details{border-top:1px solid #33443e;padding:14px 0}
+summary{cursor:pointer;color:var(--muted)}
+ol{columns:3;padding-left:30px}li{padding:5px;font-size:14px;break-inside:avoid}
+.done{color:#82978d}.current{color:var(--green);font-weight:bold}
+footer{margin-top:14px;font-size:14px;color:var(--muted)}
+@media(max-width:800px){.layout{grid-template-columns:1fr;gap:16px}#feed{max-width:48vh}aside{padding:16px}#target{width:180px}#target div{font-size:19px}ol{columns:2}#note{min-height:0}main{padding:10px 0}.layout{margin:12px 0}header{font-size:14px}small{font-size:10px}}
+</style>
+<main>
+<header><span>♞ &nbsp; ChessVision &nbsp; <small>Guided capture</small></span><strong id="count">Connecting…</strong></header>
+<progress id="bar" max="50" value="0"></progress>
+<div class="layout">
+<section>
+<div class="row"><span class="label">Pi camera</span><span id="msg" role="status">Connecting…</span></div>
+<div id="feed"><img id="photo" alt="Live board, White at bottom"><svg id="overlay" viewBox="0 0 800 800"></svg></div>
+<footer><span id="next"></span><button id="undo" disabled>Undo last save</button></footer>
+</section>
+<aside>
+<div class="row"><span id="piece">Getting ready</span><small id="num"></small></div>
+<h1 id="move">—</h1>
+<p id="note">Keep the board and camera fixed.</p>
+<div class="label" style="text-align:center">Expected position after move</div>
+<div id="target"></div>
+<button id="save" disabled>Save move</button>
+<p id="tip">Move the piece, clear your hands, then press Space.</p>
+</aside>
+</div>
+<details><summary>Full list · 50 moves</summary><ol id="list"></ol></details>
+</main>
+<script>
+const $=id=>document.getElementById(id), text=(id,v)=>$(id).textContent=v;
+let steps,state,busy=false,last=-1,connected=false;
+function target(fen,changed){
+ const symbols={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
+ $('target').replaceChildren();
+ const cells=fen.split(' ')[0].replaceAll('/','').replace(/[1-8]/g,n=>' '.repeat(+n));
+ [...cells].forEach((p,i)=>{
+   const el=document.createElement('div'), r=Math.floor(i/8), c=i%8;
+   el.style.background=(r+c)%2?'#688378':'#ced8c8';
+   if(changed.includes((7-r)*8+c))el.classList.add('mark');
+   if(p!==p.toLowerCase())el.classList.add('white');
+   el.textContent=symbols[p.toLowerCase()]||'';
+   $('target').append(el);
+ })
+}
+function overlay(step){
+ let svg='<defs><marker id="arrow" markerWidth="4" markerHeight="4" refX="3" refY="2" orient="auto"><path d="M0 0L4 2L0 4Z" fill="#adff97"/></marker></defs>';
+ for(let i=0;i<8;i++)svg+='<g fill="white" font-size="20" stroke="#14221b" stroke-width="3" paint-order="stroke"><text x="6" y="'+(i*100+23)+'">'+(8-i)+'</text><text x="'+(i*100+82)+'" y="793">'+'abcdefgh'[i]+'</text></g>';
+ if(step){
+  for(const i of step.changed)svg+='<rect x="'+(i%8*100+3)+'" y="'+(703-Math.floor(i/8)*100)+'" width="94" height="94" fill="none" stroke="#adff97" stroke-width="6"/>';
+  const u=step.uci, x=i=>('abcdefgh'.indexOf(u[i])+.5)*100,y=i=>(8.5-Number(u[i+1]))*100;
+  svg+='<line x1="'+x(0)+'" y1="'+y(0)+'" x2="'+x(2)+'" y2="'+y(2)+'" stroke="#adff97" stroke-width="9" opacity=".9" marker-end="url(#arrow)"/>';
+ }
+ $('overlay').innerHTML=svg;
+}
+function render(s){
+ state=s;connected=true;
+ const n=s.n,m=steps[n],end=n===steps.length;
+ if(last!==s.revision){
+  last=s.revision;
+  text('count',n+' / '+steps.length+' saved');$('bar').value=n;
+  text('piece',m?m.side+' '+m.piece:'Sequence complete');
+  text('num',m?'Move '+(n+1)+' · '+m.san:'');
+  text('move',m?m.uci.slice(0,2)+' → '+m.uci.slice(2):'50 / 50');
+  text('note',m?m.note:s.finished?'Saved on the Pi. You can close this tab.':'Check the final board, then finish to release the camera.');
+  text('next',steps[n+1]?'Next · '+steps[n+1].side+' '+steps[n+1].san:'');
+  target((m||steps[n-1]).after,m?m.changed:[]);overlay(m);
+  $('list').replaceChildren(...steps.map((v,i)=>{
+    const li=document.createElement('li');li.textContent=v.side+' '+v.uci.slice(0,2)+' → '+v.uci.slice(2)+'  '+v.san;
+    li.className=i<n?'done':i===n?'current':'';return li;
+  }));
+ }
+ text('msg',s.message);$('msg').style.color=s.weak.length?'#ffd48b':'';
+ $('save').disabled=busy||s.finished||(!end&&!s.ready);
+ $('undo').disabled=busy||s.finished||n<=2;
+ text('save',s.finished?'Saved':end?'Finish session':s.weak.length?'Review and save':'Save move '+(n+1)+'   ·   Space');
+ text('tip',end?'':s.weak.length?'Some expected squares look unchanged. Compare both boards.':'Move the piece, clear your hands, then press Space.');
+}
+async function update(){
+ if(!busy){
+  try{
+   if(!steps)steps=await (await fetch('/moves')).json();
+   const s=await (await fetch('/state')).json();
+   if(!busy&&s.revision>=last){render(s);if(!s.finished)$('photo').src='/frame?t='+Date.now()}
+  }catch{connected=false;text('msg','Disconnected · retrying');$('save').disabled=true}
+ }
+ setTimeout(update,320)
+}
+async function act(action){
+ if(busy||!connected||!state)return;
+ if(action==='undo'&&!confirm('Withdraw the last saved image? Restore the board to the position before that move, then repeat it.'))return;
+ if(action==='save'&&state.weak.length){
+  if(!confirm('Little change on '+state.weak.join(', ')+'. Does the live board match the expected position with your hands clear?'))return;
+  action='confirm';
+ }
+ busy=true;$('save').disabled=true;text('msg','Saving…');
+ try{
+  const r=await fetch('/action',{method:'POST',headers:{'Content-Type':'application/json','X-Guide':state.key},body:JSON.stringify({action,revision:state.revision})});
+  const s=await r.json();if(!r.ok)throw Error(s.error);render(s)
+ }catch(e){alert(e.message)}finally{busy=false}
+}
+$('undo').onclick=()=>act('undo');
+$('save').onclick=()=>act(state.n===steps.length?'finish':'save');
+document.addEventListener('keydown',e=>{
+ if(e.code==='Space'){e.preventDefault();if(!e.repeat&&!$('save').disabled&&state.n<steps.length)act('save')}
+});
+update();
+</script>
+</html>
