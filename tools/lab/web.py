@@ -8,10 +8,10 @@ import logging
 from pathlib import Path
 import re
 import threading
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from chessvision.squares import warp
-from tools.lab import analysis, library, protocols
+from tools.lab import analysis, archive, bridge, catalog, library, protocols
 from tools.lab.studio import Busy, jpeg
 from tools.plot_motion import load_lock
 
@@ -19,11 +19,12 @@ from tools.plot_motion import load_lock
 WEB = Path(__file__).resolve().parents[2] / "preview"
 ASSETS = {"": "live.html", "lab.css": "lab.css", "app.js": "app.js",
           "ui.js": "ui.js", "review.js": "review.js", "capture.js": "capture.js",
-          "player.js": "player.js", "results.js": "results.js"}
+          "player.js": "player.js", "results.js": "results.js", "archive.js": "archive.js",
+          "catalog.js": "catalog.js"}
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
          ".css": "text/css; charset=utf-8", ".csv": "text/csv; charset=utf-8",
          ".md": "text/markdown; charset=utf-8", ".json": "application/json",
-         ".svg": "image/svg+xml"}
+         ".svg": "image/svg+xml", ".png": "image/png"}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -37,8 +38,11 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Type", mime)
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Content-Security-Policy", "default-src 'self'; img-src 'self' blob: data:; "
-                         "object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+        policy = ("default-src 'self'; img-src 'self' blob: data:; object-src 'none'; "
+                  "frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+        if mime == TYPES[".svg"]:
+            policy = "default-src 'none'; sandbox; frame-ancestors 'none'"
+        self.send_header("Content-Security-Policy", policy)
         self.send_header("Content-Length", str(len(body)))
         if download:
             self.send_header("Content-Disposition", f'attachment; filename="{download}"')
@@ -63,9 +67,25 @@ class Handler(BaseHTTPRequestHandler):
             if data is None:
                 return self.send(b"", "image/jpeg", 204)
             return self.send(data, "image/jpeg")
+        params = parse_qs(urlsplit(self.path).query)
         if path == "experiments":
-            return self.json(library.experiments())
+            return self.json(archive.listing(force=params.get("refresh") == ["1"],
+                                             quick=params.get("quick") == ["1"]))
         parts = path.split("/")
+        if len(parts) >= 2 and parts[0] == "archive":
+            key = catalog.checked(parts[1])
+            if len(parts) == 2:
+                return self.json(archive.detail(key))
+            if len(parts) != 4 or parts[2] != "files" or not re.fullmatch("[0-9a-f]{24}", parts[3]):
+                raise FileNotFoundError
+            download = params.get("download") == ["1"]
+            descriptor, data = bridge.artifact(key, parts[3], preview=not download)
+            name = descriptor["name"]
+            if (not re.fullmatch(r"[a-zA-Z0-9_.-]+", name) or Path(name).suffix not in catalog.EXTENSIONS
+                    or descriptor["id"] != parts[3]):
+                raise ValueError("Unexpected M1 result.")
+            mime = TYPES[".json" if descriptor.get("table") else Path(name).suffix]
+            return self.send(data, mime, download=f"{key}-{name}" if download else None)
         if len(parts) < 2 or parts[0] != "experiments":
             raise FileNotFoundError
         key = library.checked_id(parts[1])
@@ -101,13 +121,21 @@ class Handler(BaseHTTPRequestHandler):
         studio = self.server.studio
         if path in ("reference", "capture", "refresh"):
             return self.json(studio.submit(path, body=body), 202)
+        if path.startswith("archive/") and path.count("/") == 2:
+            _, key, action = path.split("/")
+            catalog.checked(key)
+            if action == "analyze":
+                return self.json(studio.submit("replay", key, body), 202)
+            if action == "stop":
+                studio.stop(key, body.get("token"))
+                return self.json({"stopping": True})
         if path.startswith("experiments/") and path.count("/") == 2:
             _, key, action = path.split("/")
             library.checked_id(key)
             if action == "stop":
                 studio.stop(key, body.get("token"))
                 return self.json({"stopping": True})
-            if action in ("review", "analyze", "publish", "remove", "restore"):
+            if action in ("review", "analyze", "publish", "remove"):
                 return self.json(studio.submit(action, key, body), 200 if action == "review" else 202)
         raise FileNotFoundError
 
@@ -122,6 +150,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         except FileNotFoundError:
             self.json({"error": "Recording or resource unavailable."}, 404)
+        except bridge.Offline as exc:
+            self.json({"error": str(exc)}, 503)
         except Busy as exc:
             self.json({"error": str(exc)}, 409)
         except (ValueError, TypeError, KeyError, OverflowError) as exc:
@@ -148,4 +178,5 @@ def serve(studio, port=8096):
         finally:
             studio.shutdown.set()
             studio.stop_capture.set()
+            studio.stop_replay.set()
             camera.join(timeout=5)

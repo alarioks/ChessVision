@@ -10,12 +10,21 @@ for every correction. Never ingest a folder while a recorder is writing to it.
 flowchart LR
   Pi -->|rsync originals| M1
   M1 -->|DVC push| Store[M1 object store]
-  Store -->|selective DVC pull| M4
+  Store -->|temporary restore when needed| M1
+  M1 -->|catalog summaries and selected results| Pi
+  M1 -->|reanalysis frames in memory| Pi
+  Pi -->|new versioned reports| M1
   M1 -->|verified ONNX bundle| Pi
   GitHub <-->|code and pointers| M1
   GitHub <-->|code and pointers| M4
   GitHub -->|code| Pi
 ```
+
+## Experiment catalog
+
+The [browser workspace](../preview/README.md#browse-past-experiments) reads collection metadata from M1. An archive entry is identified by its lab ID or a stable hash of the DVC path. A hash of the complete file inventory identifies the exact source for each run. The Pi keeps the searchable index across restarts. Reading a report never starts a DVC restore.
+
+An operator starts reanalysis explicitly. The M1 worker validates the requested range and the SHA-256 inventory before serving frames over SSH. A missing M1 working tree is restored to temporary storage on M1. Frame data on the Pi stays in memory. New results are checked and renamed into `results/step-<number>-<topic>/experiments/<id>/analysis-*/` on M1. The web app leaves Git publication to a separate review.
 
 ## Current home setup
 

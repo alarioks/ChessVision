@@ -1,7 +1,9 @@
-import {$, $$, api, busy, cameraPanel, date, esc, fmt, guide, icon, notify,
+import {$, $$, api, busy, cameraPanel, esc, fmt, guide, icon, notify,
         picker, ready, setupCamera, state} from './ui.js';
 import {capturePage, recordingPage} from './capture.js';
 import {experimentPage} from './review.js';
+import {archivePage} from './archive.js';
+import {catalogPage, recentExperiments} from './catalog.js';
 
 const main = $('#main');
 let page, routing = 0, pending = false, currentView = '';
@@ -11,48 +13,7 @@ function heading(title) {
     <a class="button primary" href="#new">${icon('plus')}New experiment</a></div>`;
 }
 
-function table(items, empty) {
-  const rows = items.map(item => {
-    const status = item.stale ? 'Review changed' : item.published ? 'Published' :
-      item.latest ? 'Analyzed' : item.stopped_early ? 'Stopped early' : 'Captured';
-    return `<a class="table-row" href="#experiment/${item.id}/review">
-      <strong>${esc(item.name)}</strong><span>${esc(state.options.tests[item.test]?.[0])}</span>
-      <time datetime="${esc(item.captured_at)}">${date(item.captured_at)}</time>
-      <span class="badge ${item.stale ? 'warning' : item.published || item.latest ? 'done' : ''}">
-      ${item.published || (item.latest && !item.stale) ? icon('check') : ''}${status}</span>${icon('chevron')}</a>`;
-  });
-  if (!items.length) return `<div class="empty">${empty}</div>`;
-  return `<div class="table"><div class="table-row table-header">
-    <span>Experiment</span><span>Test</span><span>Captured</span><span>Status</span></div>${rows.join('')}</div>`;
-}
-
-function showList(library, recent) {
-  const items = library.items;
-  const area = $('#list');
-  const message = library.unavailable.length ?
-    `<p class="problem">Unable to read ${library.unavailable.length} capture records. Check the files on the Pi.</p>` : '';
-  const empty = '<strong>No experiments yet</strong><span>Choose New experiment to record your first test.</span>';
-  if (recent) {
-    area.innerHTML = message + table(items.slice(0, 4), empty);
-    return;
-  }
-  area.innerHTML = `<div class="filters">
-    <label class="search">${icon('search')}<input type="search" aria-label="Search experiments" placeholder="Search experiments"></label>
-    <select aria-label="Filter by test"><option value="">All tests</option>${Object.entries(state.options.tests).map(
-      ([id, test]) => `<option value="${id}">${esc(test[0])}</option>`).join('')}</select></div>
-    ${message}<div id="filtered"></div>`;
-  const filter = () => {
-    const text = $('input', area).value.trim().toLowerCase();
-    const kind = $('select', area).value;
-    $('#filtered').innerHTML = table(items.filter(r => (!kind || kind === r.test) &&
-      (r.name.toLowerCase().includes(text) || r.id.includes(text))), items.length ? 'No matching experiments.' : empty);
-  };
-  $('input', area).oninput = filter;
-  $('select', area).onchange = filter;
-  filter();
-}
-
-function livePage(library) {
+function livePage() {
   main.innerHTML = heading('Live inspection') + `<div class="split">
     ${cameraPanel()}
     <aside class="panel checks">
@@ -66,7 +27,16 @@ function livePage(library) {
     </aside></div>
     <div class="row subhead"><h2>Recent experiments</h2><a href="#experiments">View all ${icon('arrow')}</a></div>
     <section id="list"></section>`;
-  showList(library, true);
+  const list = $('#list');
+  list.innerHTML = '<p class="help">Checking saved experiments…</p>';
+  api('experiments?quick=1').then(async library => {
+    if (!list.isConnected) return;
+    list.innerHTML = recentExperiments(library);
+    if (library.m1.checking) {
+      const latest = await api('experiments');
+      if (list.isConnected) list.innerHTML = recentExperiments(latest);
+    }
+  }).catch(error => { if (!list.childElementCount) list.textContent = error.message; });
   const camera = setupCamera();
   $('#checks-help').onclick = guide;
   $('#reference').onclick = () => picker(state.controls, async empty => {
@@ -116,7 +86,7 @@ async function route() {
   page?.destroy?.();
   page = null;
   $('#modal').close();
-  const [name = 'live', id, tab = 'review'] = (location.hash.slice(1) || 'live').split('/');
+  const [name = 'live', id, tab = 'review', file] = (location.hash.slice(1) || 'live').split('/');
   const live = name === 'live';
   for (const link of $$('nav a')) {
     if (live === (link.hash === '#live')) link.setAttribute('aria-current', 'page');
@@ -130,20 +100,23 @@ async function route() {
         notify(state.live.job.message, true);
         return location.replace('#new');
       } else return location.replace('#experiment/' + id + '/review');
+    } else if (name === 'archive') {
+      const meta = await api('archive/' + encodeURIComponent(id));
+      if (generation !== routing) return;
+      page = archivePage(main, meta, tab, file, route);
     } else if (name === 'experiment' || name === 'new') {
       if (name === 'new' && isCapture(state.live)) return location.replace('#recording/' + state.live.job.id);
       const meta = id ? await api('experiments/' + encodeURIComponent(id)) : null;
       if (generation !== routing) return;
+      if (name === 'experiment' && meta && !meta.local) return location.replace('#archive/' + meta.id);
       page = name === 'new' ? capturePage(main, meta) : experimentPage(main, meta, tab);
+    } else if (live) {
+      page = livePage();
     } else {
-      const library = await api('experiments');
+      const library = await api('experiments?quick=1');
       if (generation !== routing) return;
-      if (live) page = livePage(library);
-      else {
-        main.innerHTML = heading('Experiments') + '<section id="list"></section>';
-        showList(library, false);
-        page = {};
-      }
+      main.innerHTML = heading('Experiments') + '<section id="list"></section>';
+      page = catalogPage(library);
     }
     document.title = 'ChessVision · ' + $('h1', main).textContent;
     page.update?.(state.live);
@@ -152,7 +125,7 @@ async function route() {
   } catch (e) {
     if (generation !== routing) return;
     main.innerHTML = `<h1>Unable to open this view</h1><p class="problem">${esc(e.message)}</p>
-      <div class="actions"><button id="retry">Retry</button><a href="#live">Live inspection</a></div>`;
+      <div class="actions"><button id="retry">Retry</button><a href="#experiments">Experiments</a><a href="#live">Live inspection</a></div>`;
     $('#retry').onclick = route;
   }
 }
@@ -163,9 +136,11 @@ function showStatus(s) {
   $('span', flag).textContent = s.fresh ? 'Pi connected' : s.disconnected ? 'Disconnected' : 'Camera paused';
   const banner = $('#return');
   banner.hidden = !busy(s) || (s.job.kind === 'capture' && location.hash.startsWith('#recording/')) ||
-    (s.job.kind !== 'capture' && location.hash.startsWith('#experiment/' + s.job.id)) || ['reference','refresh'].includes(s.job.kind);
+    (s.job.kind === 'replay' && location.hash === '#archive/' + s.job.id + '/replay') ||
+    (s.job.kind !== 'capture' && s.job.kind !== 'replay' && location.hash.startsWith('#experiment/' + s.job.id)) || ['reference','refresh'].includes(s.job.kind);
   if (!banner.hidden) {
     const link = s.job.kind === 'capture' ? '#recording/' + s.job.id :
+      s.job.kind === 'replay' ? '#archive/' + s.job.id + '/replay' :
       '#experiment/' + s.job.id + (s.job.kind === 'analyze' ? '/analysis' : '/publish');
     banner.innerHTML = `<a href="${link}">${esc(s.job.message)} · Return to experiment ${icon('arrow')}</a>`;
   }
@@ -191,8 +166,11 @@ async function poll() {
       notify(job.message, job.state === 'failed');
       if (job.kind === 'capture' && location.hash.startsWith('#recording/')) {
         location.replace(job.state === 'failed' ? '#new' : '#experiment/' + job.id + '/review');
+      } else if (job.kind === 'replay' && job.state === 'complete' &&
+                 location.hash === '#archive/' + job.id + '/replay') {
+        location.replace('#archive/' + job.id + '/run/' + job.version);
       } else if (job.state === 'complete' && !['reference','refresh'].includes(job.kind) &&
-                 (location.hash.startsWith('#experiment/' + job.id) ||
+                 (location.hash.startsWith('#experiment/' + job.id) || location.hash === '#archive/' + job.id ||
                   ['#live', '#experiments', ''].includes(location.hash))) {
         await route();
       }

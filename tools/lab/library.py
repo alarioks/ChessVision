@@ -127,8 +127,10 @@ def describe(key, *, detail=False):
     receipt = read(receipt_path(key)) if receipt_path(key).is_file() else None
     latest = history[0] if history else None
     stale = bool(latest and read(export_file(key, latest, "review.json")) != review)
-    published = bool(receipt and receipt["analysis"] == latest and receipt["review"] == digest(review))
-    info = dict(meta, local=raw(key).is_dir(), latest=latest, stale=stale, published=published)
+    local = raw(key).is_dir()
+    published = bool(receipt and ((not local and receipt.get("released_at")) or
+                                 (receipt["analysis"] == latest and receipt["review"] == digest(review))))
+    info = dict(meta, local=local, latest=latest, stale=stale, published=published)
     if detail:
         info.update(history=history, review=review, receipt=receipt)
     else:

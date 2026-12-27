@@ -4,7 +4,7 @@ import cv2
 import numpy as np
 
 from chessvision.config import (
-    BOARD_MM, BORDER_PX, MARKER_CORNERS_MM, MARKER_LAYOUT, SQUARE_MM, SQUARE_PX,
+    BORDER_PX, MARKER_CORNERS_MM, MARKER_LAYOUT, SQUARE_MM, SQUARE_PX,
 )
 
 IMAGE_PATH = Path(__file__).resolve().parents[1] / "results/step-4-board-geometry/synthetic/synthetic_view.png"
@@ -26,21 +26,22 @@ def detect_markers(image: np.ndarray) -> dict[int, np.ndarray]:
     return markers
 
 
-def mm_to_warp_px(points_mm: np.ndarray) -> np.ndarray:
+def mm_to_warp_px(points_mm: np.ndarray, *, square_mm=SQUARE_MM) -> np.ndarray:
     """Map board millimetres (y up) to straightened image pixels (y down)."""
     points = np.array(points_mm, dtype=np.float32, copy=True)
-    points[..., 1] = BOARD_MM - points[..., 1]
-    return BORDER_PX + points * (SQUARE_PX / SQUARE_MM)
+    points[..., 1] = 8 * square_mm - points[..., 1]
+    return BORDER_PX + points * (SQUARE_PX / square_mm)
 
 
-def compute_homography(markers: dict[int, np.ndarray]) -> tuple[np.ndarray, float]:
+def compute_homography(markers: dict[int, np.ndarray], *, corners_mm=MARKER_CORNERS_MM,
+                       square_mm=SQUARE_MM) -> tuple[np.ndarray, float]:
     """Return the camera-to-board transform and mean error in warped pixels."""
-    missing = MARKER_CORNERS_MM.keys() - markers.keys()
+    missing = corners_mm.keys() - markers.keys()
     if missing:
         raise ValueError(f"Missing marker IDs: {sorted(missing)}")
 
-    image_points = np.vstack([markers[i] for i in MARKER_CORNERS_MM])
-    warp_points = mm_to_warp_px(np.vstack(list(MARKER_CORNERS_MM.values())))
+    image_points = np.vstack([markers[i] for i in corners_mm])
+    warp_points = mm_to_warp_px(np.vstack(list(corners_mm.values())), square_mm=square_mm)
     H, _ = cv2.findHomography(image_points, warp_points)
     if H is None or not np.isfinite(H).all():
         raise ValueError("Cannot estimate board transform from marker corners")

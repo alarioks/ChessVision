@@ -10,14 +10,20 @@ export function clock(t) {
   return String(Math.floor(tenths / 600)).padStart(2, '0') + ':' +
     (tenths % 600 / 10).toFixed(1).padStart(4, '0');
 }
-export const size = bytes => bytes >= 1e9 ? (bytes / 1e9).toFixed(1) + ' GB' : (bytes / 1e6).toFixed(1) + ' MB';
-export const date = iso => new Date(iso).toLocaleString(undefined, {
-  month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit'
-});
+export const size = bytes => bytes >= 1e9 ? (bytes / 1e9).toFixed(1) + ' GB' :
+  bytes >= 1e6 ? (bytes / 1e6).toFixed(1) + ' MB' : bytes >= 1000 ? (bytes / 1000).toFixed(1) + ' KB' : bytes + ' B';
+export function date(iso) {
+  if (!iso || !Number.isFinite(Date.parse(iso))) return 'Date unknown';
+  const options = {month: 'short', day: 'numeric', year: 'numeric'};
+  if (iso.length === 10) return new Date(iso + 'T00:00:00').toLocaleDateString(undefined, options);
+  return new Date(iso).toLocaleString(undefined, {...options, hour: 'numeric', minute: '2-digit'});
+}
 export const busy = s => s.job?.state === 'running';
 export const ready = s => s.fresh && s.still && s.markers?.length === 4 && s.alignment_error <= 5 && !busy(s);
 export const state = {live: {}, options: {}, controls: '', view: 'camera', token: null};
 const shapes = {
+  file: 'M14 2H5v20h14V7zM14 2v6h5M8 12h8M8 16h6',
+  storage: 'M3 6a9 3 0 1 0 18 0a9 3 0 1 0-18 0M3 6v12a9 3 0 0 0 18 0V6M3 12a9 3 0 0 0 18 0',
   plus: 'M5 12h14M12 5v14',
   help: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M9.3 9a2.8 2.8 0 1 1 4.5 2.2Q12 12.4 12 14m0 3h.01',
   scan: 'M3 8V5q0-2 2-2h3m8 0h3q2 0 2 2v3m0 8v3q0 2-2 2h-3m-8 0H5q-2 0-2-2v-3',
@@ -262,8 +268,13 @@ export function guide() {
       <p>Each analysis saves its own report, scores and plot. A failed lighting fit makes candidates unreliable. A real move can fail the readability pilot. No model confirms visibility or accepts moves.</p>
     </details>
     <details><summary>5. Publish and verify</summary>
-      <p>With the M1 online, choose <b>Publish to M1</b> on the Publish tab. The Pi shows copy progress. Closing the browser leaves the job running. DVC stores the raw images on M1. After a fresh restore matches the originals, you can remove the local recording. Restore it later to review the images or run more tools.</p>
+      <p>With the M1 online, choose <b>Publish to M1</b> on the Publish tab. The Pi shows copy progress. Closing the browser leaves the job running. DVC stores the raw images on M1. Finish reviewing your frames first. Once verified, choose <b>Remove Pi copy</b> to free space. Your reports and labels stay on M1.</p>
       <p>If the publisher is offline, wake the M1 and run <code>sh preview/workspace.sh</code> from the project on your Mac. Retry once the publisher connects.</p>
+    </details>
+    <details><summary>6. Open past experiments</summary>
+      <p>Open <b>Experiments</b>. Search the M1 catalog by name or folder. Supporting data includes setup and calibration. Study reports collect findings across recordings.</p>
+      <p>Choose a result to load just that file. The Pi saves a small index so you can still search when M1 is offline. Use <b>Refresh</b> once connected.</p>
+      <p>Choose <b>Reanalyze</b> to run a supported tool. Start with a short range. Only the reference and selected frames stream through Pi memory. The new report, scores and plot are saved together on M1. Previous versions stay available.</p>
     </details>`);
   const refresh = $('#refresh-camera');
   if (refresh) refresh.onclick = async () => {

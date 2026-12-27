@@ -12,9 +12,9 @@ import json
 import os
 from pathlib import Path
 import re
+from secrets import token_hex
 import select
 import shlex
-import shutil
 import socket
 import subprocess
 import sys
@@ -24,7 +24,7 @@ import time
 from types import SimpleNamespace
 
 from tools import storage
-from tools.lab import library
+from tools.lab import bridge, library, recordings
 
 
 SOCKET = library.STATE / "publisher.sock"
@@ -110,13 +110,15 @@ def forward(server, source, sink):
             conn.close()
 
 
-def relay():
+def relay(catalog_socket):
     """Small SSH stdio relay running as the existing Pi user."""
-    SOCKET.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    bridge.location()
+    forwarded = bridge.link_path(catalog_socket)
     with (SOCKET.parent / "publisher.lock").open("a") as lock, socket.socket(socket.AF_UNIX) as server:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
+            forwarded.unlink(missing_ok=True)
             return  # An existing connection holds the lock. The worker will retry.
         SOCKET.unlink(missing_ok=True)
         server.bind(str(SOCKET))
@@ -124,8 +126,11 @@ def relay():
         os.utime(SOCKET, (0, 0))
         server.listen(1)
         try:
+            library.save(bridge.LINK, {"socket": catalog_socket})
             forward(server, sys.stdin.buffer, sys.stdout.buffer)
         finally:
+            bridge.LINK.unlink(missing_ok=True)
+            forwarded.unlink(missing_ok=True)
             SOCKET.unlink(missing_ok=True)
 
 
@@ -159,19 +164,9 @@ def transfer(send, message, step, total, command, *args):
 
 def restore_check(path, record):
     """Pull through a fresh, independent DVC cache and check every payload file."""
-    remote = subprocess.check_output(["dvc", "config", "remote.m1.url"], text=True).strip()
-    if not Path(remote).is_absolute() or not Path(remote).is_dir():
-        raise ValueError("Configure the local m1 DVC object store on M1.")
-    library.STATE.parent.mkdir(exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=".storage", prefix="check-") as tmp:
-        pointer = Path(f"{path}.dvc")
-        (Path(tmp) / path.parent).mkdir(parents=True)
-        shutil.copyfile(pointer, Path(tmp) / pointer)
-        run("dvc", "init", "--no-scm", cwd=tmp)
-        run("dvc", "remote", "add", "-d", "m1", remote, cwd=tmp)
-        run("dvc", "pull", str(pointer), cwd=tmp)
+    with recordings.restored(path) as restored:
         files = library.read(record)["files"]
-        storage.verify(Path(tmp) / path, files)
+        storage.verify(restored, files)
         return library.digest(files)
 
 
@@ -195,15 +190,18 @@ def receive_reports(key, expected):
             raise ValueError("Report files changed during transfer. Check the recording and retry.")
         if dest.exists():
             old = storage.inventory(dest)
-            for name in old:
-                if name != "review.json" and old[name] != files.get(name):
+            # M1 can also have newer versions created by streamed reanalysis.
+            for name in old.keys() & files.keys():
+                if name != "review.json" and old[name] != files[name]:
                     raise ValueError("Different reports already exist on M1. Preserved both sources.")
         dest.mkdir(exist_ok=True)
         for name in files:
             target = dest / name
             target.parent.mkdir(exist_ok=True)
             (Path(tmp) / name).replace(target)
-        storage.verify(dest, files)
+        saved = storage.inventory(dest)
+        if any(saved.get(name) != info for name, info in files.items()):
+            raise ValueError("Analysis reports did not verify on M1.")
     return library.digest(files)
 
 
@@ -213,19 +211,6 @@ def perform(request, send):
     path = library.raw(key)
     record = storage.CATALOG / f"{path}.json"
     operation = request["op"]
-    if operation == "restore":
-        send("Checking the M1 copy", 1, 2)
-        if not path.exists():
-            run("dvc", "pull", "-r", "m1", f"{path}.dvc")
-        files = library.read(record)["files"]
-        if library.digest(files) != request["raw"]:
-            raise ValueError("Archive identity does not match this experiment.")
-        storage.verify(path, files)
-        send("Returning the recording to the Pi", 2, 2)
-        transfer(send, "Returning the recording to the Pi", 2, 2,
-                 "rsync", "-art", "--checksum", "--partial", f"{path}/",
-                 f"{storage.PI}:{storage.PI_ROOT}/.storage/experiments/restore-{key}/")
-        return {"raw": library.digest(files)}
     if operation != "publish":
         raise ValueError("Unknown archive operation.")
     send("Copying and verifying the recording", 1, 4)
@@ -294,24 +279,35 @@ def handle_requests(requests, respond):
 
 
 def worker():
-    """Maintain an outbound SSH connection. Only a user request initiates data transfer."""
-    while True:
-        with subprocess.Popen(
-            [*SSH, f"cd {shlex.quote(storage.PI_ROOT)} && exec python3 -u -m tools.lab.publisher link"],
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
-        ) as link:
+    """Maintain one outgoing SSH connection for publication and catalog requests."""
+    command = f"cd {shlex.quote(storage.PI_ROOT)} && exec python3 -u -m tools.lab.publisher"
+    with bridge.serving() as address:
+        while True:
             try:
-                serve_link(link)
-            except (BrokenPipeError, ConnectionError):
-                pass
-            finally:
-                link.terminate()
-        time.sleep(5)
+                directory = subprocess.check_output([*SSH, command + " location"], text=True,
+                                                    timeout=20).strip()
+                if not directory.startswith("/") or any(c in directory for c in ":\r\n"):
+                    raise ValueError("Unexpected catalog socket directory.")
+                name = f"catalog-{token_hex(8)}.sock"
+                forward_socket = f"{directory}/{name}:{address}"
+                args = [*SSH[:-1], "-o", "ExitOnForwardFailure=yes", "-R", forward_socket,
+                        SSH[-1], f"{command} link {name}"]
+                with subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                      text=True) as link:
+                    try:
+                        serve_link(link)
+                    finally:
+                        link.terminate()
+            except (subprocess.SubprocessError, OSError, ValueError) as exc:
+                print(f"Reconnecting to Pi: {exc}", file=sys.stderr)
+            time.sleep(5)
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["link"]:
-        relay()
+    if sys.argv[1:] == ["location"]:
+        print(bridge.location())
+    elif len(sys.argv) == 3 and sys.argv[1] == "link":
+        relay(sys.argv[2])
     elif sys.argv[1:] == ["worker"]:
         worker()
     else:

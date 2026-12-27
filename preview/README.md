@@ -6,7 +6,7 @@
 sh preview/workspace.sh
 ```
 
-Open [ChessVision](http://localhost:8096). Leave the tunnel terminal open. If an existing tunnel is already working, the command reuses it. **Guide** in the top right explains each stage. The camera, recording and analysis work on the Pi with the M1 offline.
+Open [ChessVision](http://localhost:8096). Leave the tunnel terminal open. If an existing tunnel is already working, the command reuses it. **Guide** in the top right explains each stage. The Pi can capture and analyze local recordings with M1 offline. Connect M1 for historical results, reanalysis and publication.
 
 ## First run
 
@@ -16,9 +16,29 @@ Open [ChessVision](http://localhost:8096). Leave the tunnel terminal open. If an
 4. Click **Start capture**. Keep your hands clear during the 30-frame lock, then leave everything alone until the countdown ends. The Pi saves automatically. **Stop early** keeps frames already saved. You can reopen the browser during recording.
 5. In **Review**, play the clip once. If the board was clear and unchanged throughout, keep the prefilled first and last times, select **Readable · unchanged**, click **Add interval**, then **Save review**. If anything interfered, label just the portions you verified.
 6. Choose **Go to analysis**. Leave all four tools selected and click **Run analysis**. Examine **Recording results**, expand the labeled interval and look for frames with false candidates. Click a spike on the graph to see that frame. Expand **All 64 square scores** for the spatial pattern.
-7. Choose **Publish to M1**, then confirm the transfer on the Publish tab. Wait for **Verified on M1**. Choose **Remove Pi recording** and confirm to free space. The reports remain available. **Restore to Pi** brings back the verified frames for replay or another analysis.
+7. Choose **Publish to M1**, then confirm the transfer on the Publish tab. Wait for **Verified on M1**. Finish all frame review and labeling before removal. **Open M1 results** shows the verified copy. Choose **Remove Pi copy** and confirm to free space. Reanalysis remains available from the catalog.
 
 Use **Experiments** to search by name or filter by test. **Repeat test** copies the setup, suggests the next numbered name, and requires fresh confirmation. Every capture has its own ID. Return the pieces to the same starting position and check the controls before each repeat.
+
+## Browse past experiments
+
+1. Open [Experiments](http://localhost:8096/#experiments). Search by name, ID or folder, or filter by test. **Supporting data** includes setup, calibration, session and geometry collections. **Study reports** groups findings across captures by project step.
+2. Select a collection to see its date, size, source information and available results. This reads the file list only. A study report can cover multiple recordings.
+3. Select an individual report, plot, score table or JSON file to load it from M1. The CSV preview shows up to 50 rows and 64 columns. **Download** saves the full file to your browser. No recording is requested.
+4. Choose **Reanalyze** on a supported recording. Select the tools and a frame or move range. Try a short range first. **Run reanalysis** starts a Pi job. Closing the tab leaves the job running. **Stop reanalysis** discards unfinished work.
+5. Open the new version in the collection. Earlier versions remain available. A recording that still has a Pi copy opens in Review. Choose **Publish → Open M1 results** to see the archive versions.
+
+For a quick check, open **50 guided moves** and select **Guided move findings**. To replay a subset, choose **Reanalyze**, enter moves 14–16 and leave **Per frame** alignment and **Whole square** scoring selected. Move 15 crosses a board rebuild and is excluded from the aggregate. Each ordinary comparison uses the preceding position and squares empty in both recorded positions.
+
+| Recording | Available tools |
+|---|---|
+| Workspace captures and timed still, lighting or hand tests | Motion, square changes, edge activity and the experimental readability check |
+| Guided moves and the e2–e4 pair | Square changes before and after each move |
+| Stationary 38 mm setup clips | Square changes against the recorded clear reference, without timing estimates |
+| Empty board and tape pairs | Marker visibility and displacement |
+| Wall drift recordings | Image feature tracking with translation, rotation and scale |
+
+The app labels incomplete captures and collections without a compatible tool. Their available reports remain readable. No raw frames are offered for browsing after removal.
 
 ## Step 5.13 tests
 
@@ -78,14 +98,16 @@ In **Analysis settings**, start with **Update from all four markers** and **Whol
 
 For every reviewed window, coverage counts the expected squares flagged across usable frames. **All affected squares flagged** counts frames where the full expected set was found. A **false clear** passes an obstructed frame. A **missed readable frame** blocks a readable one. Recovery starts at the first reviewed readable frame after an obstruction. Missing measurements have no vote. Correlated frames from one clip do not establish accuracy on new games.
 
-## Publish, recover and inspect files
+## Publish and manage storage
 
 Publication is private to the M1. The publisher uses its existing SSH access to the Pi, verifies the raw files, pushes to the M1 DVC store, restores to a fresh cache and compares the SHA-256 inventory. It separately checks the reports. It stages the DVC pointer, catalog and applicable ignore rule on the M1 for Git review. It never commits or pushes to GitHub.
 
 - Original recordings live under `data/experiments/<id>/` until you remove the verified Pi copy. They include PNGs, timestamps, camera and geometry metadata and the capture plan.
-- Reports live under `results/step-5-change-detection/experiments/<id>/` on the Pi and are copied to the same location on the M1 when published. Each `analysis-*/` contains the frozen review, `analysis.json`, `scores.csv`, `plot.svg` and `report.md`. UI frame numbers start at 1. CSV and JSON frame indices start at 0.
+- Local analysis reports are published to `results/step-5-change-detection/experiments/<id>/` on M1. Archive reanalysis saves a new version on M1 in the corresponding step folder. Marker and camera drift studies use Step 4. Each `analysis-*/` contains the frozen review, `analysis.json`, `scores.csv`, `plot.svg` and `report.md`. UI frame numbers start at 1. CSV and JSON frame indices start at 0. Guided move numbers start at 1 in both.
 - The Pi keeps verification receipts under `.storage/experiments/`. A failed transfer leaves the original intact. Reconnect and retry. Keep both copies if a conflict is reported. See the [storage guide](../storage/README.md) for the archive setup.
-- The library lists captures made by this workspace. Existing CLI collections stay in their original DVC catalogs.
+- M1 reads `storage/catalog/` inventories and DVC pointers. Historical report associations and supported capture formats live in `tools/lab/catalog.py` and `tools/lab/recordings.py`. The Pi keeps a summary index in `.storage/experiments/catalog-index.json`. It checks for updates when opening the library after 15 seconds or on **Refresh**. If M1 sleeps, the saved list remains searchable. Reports require M1.
+- After **Remove Pi copy**, the Pi keeps the small capture setup and verification receipt. It removes the verified recording, local review and analysis files. An archive replay reads only the reference and selected frames into memory, checks their integrity and sends the new reports to M1. If the M1 working copy is absent, M1 temporarily restores the DVC collection in an isolated directory and cleans it up. The Pi never creates an archive checkout or DVC cache.
+- Catalog, report and frame traffic share the publisher’s outbound SSH connection over owner-only Unix sockets. The user-facing HTTP server remains on Pi loopback. No SSH credentials are copied to the Pi.
 
 ## Start or stop the services separately
 

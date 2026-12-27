@@ -19,16 +19,17 @@ MARKER_LAYOUT = {0: "a8", 1: "h8", 2: "h1", 3: "a1"}
 CLASSES = ["empty", "P", "N", "B", "R", "Q", "K", "p", "n", "b", "r", "q", "k"]
 
 
-def marker_corners_mm() -> dict[int, np.ndarray]:
+def marker_corners_mm(*, square_mm=SQUARE_MM, marker_mm=MARKER_MM,
+                      gap_mm=MARKER_GAP_MM) -> dict[int, np.ndarray]:
     """Return each upright marker's corners in board millimetres, in OpenCV order."""
     corners = {}
     for marker_id, position in MARKER_LAYOUT.items():
         file, rank = position
         # The bottom-left corner of a1 is the origin. Board y increases upwards.
-        x0 = -MARKER_GAP_MM - MARKER_MM if file == "a" else BOARD_MM + MARKER_GAP_MM
-        y0 = -MARKER_GAP_MM - MARKER_MM if rank == "1" else BOARD_MM + MARKER_GAP_MM
-        x1 = x0 + MARKER_MM
-        y1 = y0 + MARKER_MM
+        x0 = -gap_mm - marker_mm if file == "a" else 8 * square_mm + gap_mm
+        y0 = -gap_mm - marker_mm if rank == "1" else 8 * square_mm + gap_mm
+        x1 = x0 + marker_mm
+        y1 = y0 + marker_mm
 
         corners[marker_id] = np.array(
             [

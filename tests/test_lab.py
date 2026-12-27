@@ -258,7 +258,7 @@ def test_bad_reference_leaves_no_empty_experiment(session, monkeypatch):
     assert not any(path.exists() for path in paths)
 
 
-def test_restore_does_not_expose_unverified_frames(session, monkeypatch):
+def test_old_restore_request_cannot_materialize_an_archive(session, monkeypatch):
     studio = Studio(Pipeline(), None)
     studio.job = {}
     monkeypatch.setattr(publisher, "exchange", lambda req, _: req)
@@ -268,8 +268,10 @@ def test_restore_does_not_expose_unverified_frames(session, monkeypatch):
     staging = library.STATE / f"restore-{session}"
     staging.mkdir()
     (staging / "partial.png").write_bytes(b"incomplete")
-    with pytest.raises(ValueError, match="verification"):
+    with pytest.raises(ValueError, match="M1 catalog"):
         studio.archive("restore", meta)
+    with pytest.raises(ValueError, match="Unknown archive operation"):
+        publisher.perform({"op": "restore", "id": session}, Mock())
     assert not library.raw(session).exists() and library.receipt_path(session).exists()
 
 
