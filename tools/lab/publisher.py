@@ -213,6 +213,12 @@ def perform(request, send):
     operation = request["op"]
     if operation != "publish":
         raise ValueError("Unknown archive operation.")
+    settings = library.display(key)
+    if settings.get("trashed"):
+        raise ValueError("Restore this experiment from Trash first.")
+    name = request.get("name")
+    if name is not None:
+        name = library.checked_name(name)
     send("Copying and verifying the recording", 1, 4)
     storage.ingest(path, False, record, transfer=lambda *args: transfer(
         send, "Copying the recording to M1", 1, 4, *args))
@@ -232,6 +238,8 @@ def perform(request, send):
         raise ValueError("DVC restore check failed. The Pi copy is unchanged.")
     send("Verifying the analysis reports", 4, 4)
     reports = receive_reports(key, request["reports"])
+    if name is not None and "name" not in settings:
+        library.change_display(key, {"name": name})
     return {"raw": verified, "reports": reports, "files": len(files),
             "pointer": str(path) + ".dvc", "dvc": Path(f"{path}.dvc").read_text()}
 

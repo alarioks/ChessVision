@@ -326,3 +326,50 @@ def test_archive_http_never_serves_raw_frames_and_rejects_foreign_posts(experime
         finally:
             server.shutdown()
             thread.join()
+
+
+def test_rename_trash_restore_keep_archive_identity_and_files(experiment, connected):
+    key = experiment.key
+    original = storage.inventory(experiment.path)
+    pointer = Path(f"{experiment.path}.dvc").read_bytes()
+    studio = Studio(None, None)
+    with pytest.raises(ValueError, match="1–80"):
+        studio.manage(key, "rename", {"name": "  "})
+    assert studio.manage(key, "rename", {"name": " Lamp controls "}) == {"saved": True}
+    assert archive.detail(key)["name"] == "Lamp controls"
+    with pytest.raises(ValueError, match="Confirm"):
+        studio.manage(key, "trash", {"confirm": "report-change"})
+    studio.manage(key, "trash", {"confirm": key})
+    listing = archive.listing()
+    assert not listing["items"]
+    assert [(row["id"], row["name"]) for row in listing["trash"]] == [(key, "Lamp controls")]
+    assert archive.detail(key)["trashed"]
+    report_id = next(iter(experiment.artifacts()))
+    with pytest.raises(ValueError, match="Restore"):
+        bridge.artifact(key, report_id)
+    studio.manage(key, "restore", {"confirm": key})
+    assert not archive.listing()["trash"]
+    assert archive.listing()["items"][0]["name"] == "Lamp controls"
+    assert bridge.artifact(key, report_id)[1]
+    assert storage.inventory(experiment.path) == original
+    assert Path(f"{experiment.path}.dvc").read_bytes() == pointer
+    assert archive.detail(key)["fingerprint"] == experiment.info["fingerprint"]
+
+
+def test_manage_local_unpublished_experiment(experiment, connected):
+    key = "lab-20261227-120000-abcdef01"
+    capture = {"id": key, "name": "Original", "captured_at": "2026-12-27",
+               "frames": 1, "times": [0], "steps": [], "notes": "", "empty": []}
+    library.save(library.folder(key) / "capture.json", capture)
+    library.raw(key).mkdir(parents=True)
+    studio = Studio(None, None)
+    studio.manage(key, "rename", {"name": "Renamed"})
+    assert library.describe(key)["name"] == "Renamed"
+    assert library.capture(key)["name"] == "Original"
+    studio.manage(key, "trash", {"confirm": key})
+    assert archive.listing()["trash"][0]["id"] == key
+    with pytest.raises(ValueError, match="Restore"):
+        studio.submit("publish", key, {})
+    studio.manage(key, "restore", {"confirm": key})
+    assert library.describe(key)["name"] == "Renamed"
+    assert library.raw(key).exists()

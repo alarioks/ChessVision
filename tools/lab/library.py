@@ -18,6 +18,7 @@ RESULTS = Path("results/step-5-change-detection/experiments")
 STATE = Path(".storage/experiments")
 RUN_ID = re.compile(r"lab-\d{8}-\d{6}-[0-9a-f]{8}")
 VERSION = re.compile(r"analysis-\d{8}-\d{6}-\d{6}")
+DISPLAY_ID = re.compile(r"(?:lab-\d{8}-\d{6}-[0-9a-f]{8}|arc-[0-9a-f]{24})")
 EXPORTS = {"analysis.json", "scores.csv", "report.md", "review.json", "plot.svg"}
 
 
@@ -59,6 +60,40 @@ def save(path, value):
         temp.replace(path)
     finally:
         temp.unlink(missing_ok=True)
+
+
+def display_path(key):
+    if not isinstance(key, str) or not DISPLAY_ID.fullmatch(key):
+        raise ValueError("This entry cannot be managed.")
+    path = STATE / "display" / f"{key}.json"
+    if path.resolve() != Path.cwd() / path:
+        raise ValueError("Unexpected link in the experiment settings.")
+    return path
+
+
+def display(key):
+    path = display_path(key)
+    return read(path) if path.is_file() else {}
+
+
+def checked_name(value):
+    if not isinstance(value, str) or any(c in value for c in "\r\n"):
+        raise ValueError("Enter an experiment name on one line.")
+    value = value.strip()
+    if not 1 <= len(value) <= 80 or not value.isprintable():
+        raise ValueError("Enter an experiment name of 1–80 characters on one line.")
+    return value
+
+
+def change_display(key, changes):
+    settings = dict(display(key), **changes)
+    save(display_path(key), settings)
+    return settings
+
+
+def with_display(info, settings):
+    return dict(info, name=settings.get("name", info["name"]), renamed="name" in settings,
+                trashed=settings.get("trashed", False))
 
 
 def digest(obj):
@@ -135,7 +170,7 @@ def describe(key, *, detail=False):
         info.update(history=history, review=review, receipt=receipt)
     else:
         del info["times"], info["steps"], info["notes"], info["empty"]
-    return info
+    return with_display(info, display(key))
 
 
 def experiments():

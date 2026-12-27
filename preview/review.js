@@ -1,6 +1,7 @@
 import {$, $$, api, busy, date, dialog, errorBox, esc, fmt, icon, notify, options, picker, size, state} from './ui.js';
 import {player, playerMarkup} from './player.js';
 import {analysisPage} from './results.js';
+import {bindManage, manageButton} from './manage.js';
 
 function reviewPage(body, meta) {
   const base = '/experiments/' + meta.id;
@@ -212,14 +213,15 @@ function publishPage(body, meta) {
   return {update};
 }
 
-export function experimentPage(main, meta, tab) {
+export function experimentPage(main, meta, tab, reload) {
   if (!meta || !['review','analysis','publish'].includes(tab)) throw Error('Choose a saved experiment.');
   const link = '#experiment/' + meta.id + '/';
   main.innerHTML = `<a href="#experiments" class="back">${icon('back')}Experiments</a>
-    <div class="row heading"><h1>${esc(meta.name)}</h1>
+    <div class="row heading"><h1>${esc(meta.name)}</h1><div class="actions">
+      ${manageButton(meta)}
       ${tab === 'publish' ? `<a href="#new/${meta.id}" class="button">${icon('repeat')}Repeat test</a>` :
         `<a class="button primary" href="${link}publish">${icon(meta.published ? 'check' : 'upload')}${meta.published ? 'Published' : 'Publish to M1'}</a>`}
-    </div>
+    </div></div>
     <nav class="tabs" aria-label="Experiment">
       ${['review','analysis','publish'].map(t =>
         `<a href="${link + t}" ${t === tab ? 'aria-current="page"' : ''}>${t[0].toUpperCase() + t.slice(1)}</a>`).join('')}
@@ -228,6 +230,7 @@ export function experimentPage(main, meta, tab) {
     <div id="job" role="status" hidden><b></b><progress></progress></div>
     <div id="experiment-body"></div>`;
   const page = {review: reviewPage, analysis: analysisPage, publish: publishPage}[tab]($('#experiment-body'), meta);
+  bindManage(main, meta, reload, page.canLeave);
   return {destroy: page.destroy, canLeave: page.canLeave, update(s) {
     const job = s.job;
     const show = job?.id === meta.id && job.state !== 'complete';

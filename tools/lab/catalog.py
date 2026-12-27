@@ -251,14 +251,14 @@ def from_record(record):
         frames = sum(bool(re.fullmatch(r"still_\d\d\.png", n)) for n in files)
     if status == "incomplete":
         replay = ""
-    return Entry({
+    return Entry(library.with_display({
         "id": key, "path": str(path), "group": group, "name": name,
         "test": test_key, "category": test, "captured_at": recorded_date(path.name, data.get("captured_at")),
         "files": len(files), "bytes": sum(size for size, _ in files.values()), "frames": frames,
         "replay": replay, "reference": STILLS[path.name][1] if replay == "still" else None,
         "status": status, "revision": data.get("capture_revision", "unknown"),
         "fingerprint": library.digest(files), "archived": True,
-    }, files, reports)
+    }, library.display(key)), files, reports)
 
 
 def report_entry(key):

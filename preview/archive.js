@@ -1,5 +1,6 @@
 import {$, $$, api, busy, date, errorBox, esc, icon, options, size, state} from './ui.js';
 import {category} from './catalog.js';
+import {bindManage, manageButton} from './manage.js';
 
 const base = meta => '#archive/' + meta.id;
 const path = (meta, file) => base(meta) + '/file/' + file.id;
@@ -309,10 +310,12 @@ export function archivePage(main, meta, tab, id, reload) {
   const home = !reading && !replay;
   const back = home ? '#experiments' : base(meta);
   main.innerHTML = `<a href="${back}" class="back">${icon('back')}${home ? 'Experiments' : 'All results'}</a>
-    <div class="row heading archive-title"><h1>${esc(meta.name)}</h1>
+    <div class="row heading archive-title"><h1>${esc(meta.name)}</h1><div class="actions">
+      ${home ? manageButton(meta) : ''}
       ${meta.replay && !replay && meta.online ?
-        `<a class="button primary" href="${base(meta)}/replay">${icon('repeat')}Reanalyze</a>` : ''}</div>
+        `<a class="button primary" href="${base(meta)}/replay">${icon('repeat')}Reanalyze</a>` : ''}</div></div>
     <div id="archive-body"></div>`;
+  bindManage(main, meta, reload);
   const body = $('#archive-body');
   if (!meta.online) {
     body.innerHTML = `<div class="split"><section class="panel no-files"><h2>M1 is offline</h2>

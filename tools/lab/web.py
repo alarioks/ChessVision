@@ -20,7 +20,7 @@ WEB = Path(__file__).resolve().parents[2] / "preview"
 ASSETS = {"": "live.html", "lab.css": "lab.css", "app.js": "app.js",
           "ui.js": "ui.js", "review.js": "review.js", "capture.js": "capture.js",
           "player.js": "player.js", "results.js": "results.js", "archive.js": "archive.js",
-          "catalog.js": "catalog.js"}
+          "catalog.js": "catalog.js", "manage.js": "manage.js"}
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
          ".css": "text/css; charset=utf-8", ".csv": "text/csv; charset=utf-8",
          ".md": "text/markdown; charset=utf-8", ".json": "application/json",
@@ -130,6 +130,8 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("archive/") and path.count("/") == 2:
             _, key, action = path.split("/")
             catalog.checked(key)
+            if action in ("rename", "trash", "restore"):
+                return self.json(studio.manage(key, action, body))
             if action == "analyze":
                 return self.json(studio.submit("replay", key, body), 202)
             if action == "stop":

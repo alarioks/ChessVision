@@ -39,6 +39,7 @@ class Studio:
         self.stop_capture = threading.Event()
         self.stop_replay = threading.Event()
         self.job = None
+        self.managing = False
         self.live = {"state": "Starting camera"}
         self.pictures = {}
 
@@ -49,8 +50,19 @@ class Studio:
                         publisher=publisher.available(), free=shutil.disk_usage(".").free)
 
     def idle(self):
-        if self.job and self.job["state"] == "running":
+        if self.managing or (self.job and self.job["state"] == "running"):
             raise Busy("Another job is running. Wait until it finishes.")
+
+    def manage(self, key, action, body):
+        with self.lock:
+            self.idle()
+            self.managing = True
+        try:
+            archive.manage(key, action, body)
+            return {"saved": True}
+        finally:
+            with self.lock:
+                self.managing = False
 
     def submit(self, kind, key=None, body=None):
         if kind == "replay":
@@ -58,6 +70,8 @@ class Studio:
             with self.lock:
                 self.idle()
             meta = archive.detail(key)
+            if meta.get("trashed"):
+                raise ValueError("Restore this experiment from Trash first.")
             if not meta["online"]:
                 raise bridge.Offline(bridge.OFFLINE)
             if body.get("fingerprint") != meta.get("fingerprint"):
@@ -88,6 +102,8 @@ class Studio:
                     payload = protocols.empty_indices(body.get("empty"))
             else:
                 meta = library.describe(key, detail=True)
+                if meta["trashed"]:
+                    raise ValueError("Restore this experiment from Trash first.")
                 if not meta["local"]:
                     raise ValueError("Open the M1 catalog to reanalyze this recording.")
                 if kind == "review":
@@ -181,7 +197,7 @@ class Studio:
             self.finish("Pi recording removed. Open the results on M1 for reanalysis.")
             return
         reply = publisher.exchange({"op": "publish", "id": key, "raw": raw_digest,
-                                    "reports": reports}, self.progress)
+                                    "reports": reports, "name": library.display(key).get("name")}, self.progress)
         if reply.get("raw") != raw_digest or reply.get("reports") != reports:
             raise ValueError("Archive mismatch. Kept the Pi copy.")
         library.save(library.receipt_path(key), dict(

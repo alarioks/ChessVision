@@ -22,6 +22,7 @@ import subprocess
 import tempfile
 import threading
 
+from tools import storage
 from tools.lab import catalog, library, recordings
 
 LINK = library.STATE / "catalog-link.json"
@@ -206,13 +207,38 @@ def result_file(entry, request):
     return descriptor, data
 
 
+def manage(key, request):
+    if key in catalog.REPORTS:
+        raise ValueError("Study reports cannot be managed.")
+    if library.RUN_ID.fullmatch(key):
+        record = storage.CATALOG / f"{library.raw(key)}.json"
+        if not record.is_file():
+            return {"found": False}
+    catalog.lookup(key)
+    action = request.get("action")
+    if action == "rename":
+        if library.display(key).get("trashed"):
+            raise ValueError("Restore this experiment before renaming it.")
+        changes = {"name": library.checked_name(request.get("name"))}
+    elif action in ("trash", "restore"):
+        changes = {"trashed": action == "trash"}
+    else:
+        raise ValueError("Unknown catalog action.")
+    return {"found": True, "display": library.change_display(key, changes)}
+
+
 def respond(request, source, sink):
     op = request["op"]
     if op == "list":
         return send(sink, catalog.entries())
-    entry = catalog.lookup(request["id"])
+    key = catalog.checked(request["id"])
+    if op == "manage":
+        return send(sink, manage(key, request))
+    entry = catalog.lookup(key)
     if op == "detail":
         return send(sink, entry.detail())
+    if entry.info.get("trashed"):
+        raise ValueError("Restore this experiment from Trash first.")
     if op == "file":
         return send(sink, *result_file(entry, request), acknowledgments=source)
     if op == "study":

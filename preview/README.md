@@ -28,6 +28,8 @@ Use **Experiments** to search by name or filter by test. **Repeat test** copies 
 4. Choose **Reanalyze** on a supported recording. Select the tools and a frame or move range. Try a short range first. **Run reanalysis** starts a Pi job. Closing the tab leaves the job running. **Stop reanalysis** discards unfinished work.
 5. Open the new version in the collection. Earlier versions remain available. A recording that still has a Pi copy opens in Review. Choose **Publish → Open M1 results** to see the archive versions.
 
+Open an experiment and choose **Manage** to change its displayed name or move it to **Trash**. In **Experiments → Trash**, open the entry and choose **Restore experiment** to bring it back. Trash keeps the recording and results. Use **Remove Pi copy** on Publish to reclaim Pi space after archive verification. Manage uses the M1 connection to check for an archived copy.
+
 For a quick check, open **50 guided moves** and select **Guided move findings**. To replay a subset, choose **Reanalyze**, enter moves 14–16 and leave **Per frame** alignment and **Whole square** scoring selected. Move 15 crosses a board rebuild and is excluded from the aggregate. Each ordinary comparison uses the preceding position and squares empty in both recorded positions.
 
 | Recording | Available tools |

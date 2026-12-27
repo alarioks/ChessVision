@@ -4,6 +4,7 @@ import {capturePage, recordingPage} from './capture.js';
 import {experimentPage} from './review.js';
 import {archivePage} from './archive.js';
 import {catalogPage, recentExperiments} from './catalog.js';
+import {trashedPage} from './manage.js';
 
 const main = $('#main');
 let page, routing = 0, pending = false, currentView = '';
@@ -110,20 +111,25 @@ async function route() {
     } else if (name === 'archive') {
       const meta = await api('archive/' + encodeURIComponent(id));
       if (generation !== routing) return;
-      page = archivePage(main, meta, tab, file, route);
+      page = meta.trashed ? trashedPage(main, meta, route) : archivePage(main, meta, tab, file, route);
     } else if (name === 'experiment' || name === 'new') {
       if (name === 'new' && isCapture(state.live)) return location.replace('#recording/' + state.live.job.id);
       const meta = id ? await api('experiments/' + encodeURIComponent(id)) : null;
       if (generation !== routing) return;
-      if (name === 'experiment' && meta && !meta.local) return location.replace('#archive/' + meta.id);
-      page = name === 'new' ? capturePage(main, meta) : experimentPage(main, meta, tab);
+      if (meta?.trashed) page = trashedPage(main, meta, route);
+      else {
+        if (name === 'experiment' && meta && !meta.local) return location.replace('#archive/' + meta.id);
+        page = name === 'new' ? capturePage(main, meta) : experimentPage(main, meta, tab, route);
+      }
     } else if (live) {
       page = livePage();
     } else {
       const library = await api('experiments?quick=1');
       if (generation !== routing) return;
-      main.innerHTML = heading('Experiments') + '<section id="list"></section>';
-      page = catalogPage(library);
+      const trash = name === 'trash';
+      main.innerHTML = (trash ? '<a class="back" href="#experiments">Back to experiments</a><div class="heading"><h1>Trash</h1></div>' :
+        heading('Experiments')) + '<section id="list"></section>';
+      page = catalogPage(library, trash);
     }
     document.title = 'ChessVision · ' + $('h1', main).textContent;
     page.update?.(state.live);

@@ -70,9 +70,16 @@ def listing(force=False, quick=False):
         key = record["id"]
         if record["local"] or key not in items:
             # Until removal, the local review can include unpublished edits.
-            record.update(group="experiment", on_m1=key in items)
+            archived = items.get(key)
+            if archived:
+                record["trashed"] = archived.get("trashed", False)
+                if archived.get("renamed"):
+                    record["name"] = archived["name"]
+            record.update(group="experiment", on_m1=archived is not None)
             items[key] = record
-    return {"items": sorted(items.values(), key=lambda row: row.get("captured_at") or "", reverse=True),
+    ordered = sorted(items.values(), key=lambda row: row.get("captured_at") or "", reverse=True)
+    return {"items": [item for item in ordered if not item.get("trashed")],
+            "trash": [item for item in ordered if item.get("trashed")],
             "unavailable": local["unavailable"] + remote["unavailable"], "reports": remote["reports"],
             "m1": {"online": online, "updated_at": remote["updated_at"], "checking": checking}}
 
@@ -90,3 +97,36 @@ def detail(key):
         if item["id"] == key:
             return dict(item, online=False, reports=[], can_repeat=can_repeat)
     raise bridge.Offline(bridge.OFFLINE)
+
+def manage(key, action, body):
+    """Use M1 for archived entries, and keep Pi-only names ready for publication."""
+    key = catalog.checked(key)
+    if key in catalog.REPORTS:
+        raise ValueError("Study reports cannot be managed.")
+    if action == "rename":
+        changes = {"name": library.checked_name(body.get("name"))}
+    elif action in ("trash", "restore") and body.get("confirm") == key:
+        changes = {"trashed": action == "trash"}
+    else:
+        raise ValueError("Confirm the selected experiment.")
+    lab = bool(library.RUN_ID.fullmatch(key))
+    local = lab and (library.raw(key).is_dir() or (library.folder(key) / "capture.json").is_file())
+    # Check M1 directly, even if a previous publish failed before issuing a receipt.
+    with bridge.connect(dict(op="manage", id=key, action=action, **changes)) as link:
+        result = bridge.receive(link)
+    if not result["found"] and not local:
+        raise FileNotFoundError
+    if local:
+        if not result["found"] and action == "rename" and library.display(key).get("trashed"):
+            raise ValueError("Restore this experiment before renaming it.")
+        library.change_display(key, result["display"] if result["found"] else changes)
+    if result["found"]:
+        with _lock:
+            cached = cached_index()
+            if cached:
+                for item in cached["items"]:
+                    if item["id"] == key:
+                        item.update(library.with_display(item, result["display"]))
+                        library.save(INDEX, cached)
+                        break
+    invalidate()

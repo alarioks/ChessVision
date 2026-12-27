@@ -1,6 +1,7 @@
 import {$, $$, api, date, esc, icon, notify, state} from './ui.js';
 
-const filters = {scope: 'experiment', search: '', test: ''};
+const activeFilters = {scope: 'experiment', search: '', test: ''};
+const trashFilters = {scope: 'experiment', search: '', test: ''};
 const groups = {experiment: 'Experiments', support: 'Supporting data', reports: 'Study reports'};
 
 export function category(item) {
@@ -8,6 +9,7 @@ export function category(item) {
 }
 
 function status(item) {
+  if (item.trashed) return ['In Trash', 'warning'];
   if (item.status === 'incomplete') return ['Incomplete', 'warning'];
   if (item.status === 'pending') return ['Sync pending', 'warning'];
   if (item.archived) return [item.replay ? 'On M1' : item.report_count ? 'Results only' : 'Archive only', 'done'];
@@ -39,25 +41,28 @@ function table(items, empty) {
 }
 
 export function recentExperiments(library) {
-  const rows = library.items.filter(r => r.group === 'experiment' && r.status !== 'incomplete');
+  const rows = library.items.filter(r => !r.trashed && r.group === 'experiment' && r.status !== 'incomplete');
   const empty = library.m1.online ? 'Choose New experiment to record your first test.' :
     'M1 is offline. New Pi recordings will appear here.';
   return table(rows.slice(0, 4), empty);
 }
 
-export function catalogPage(initial) {
+export function catalogPage(initial, trash = false) {
+  const filters = trash ? trashFilters : activeFilters;
   let library = initial, refreshing = false;
   const area = $('#list');
   const render = () => {
-    const {m1, items, reports, unavailable} = library;
+    const {m1, reports, unavailable} = library;
+    const deleted = library.trash || [];
+    const items = trash ? deleted : library.items;
     const counts = Object.fromEntries(Object.keys(groups).map(key =>
       [key, key === 'reports' ? reports.length : items.filter(item => item.group === key).length]));
     area.innerHTML = `<div class="row catalog-line">
-      <div class="segments scopes" role="group" aria-label="Library sections">
+      <div class="segments scopes" role="group" aria-label="Library sections" ${trash ? 'hidden' : ''}>
       ${Object.entries(groups).map(([key, label]) =>
         `<button data-group="${key}" aria-pressed="${filters.scope === key}">${label} <span>${counts[key]}</span></button>`).join('')}
       </div>
-      <div class="sync"><span class="${m1.online ? 'connected' : 'warn'}"><i class="dot"></i>
+      <div class="sync">${trash ? '' : `<a href="#trash">Trash${deleted.length ? ' (' + deleted.length + ')' : ''}</a>`}<span class="${m1.online ? 'connected' : 'warn'}"><i class="dot"></i>
         ${m1.online ? 'M1 connected' : 'M1 offline'}</span>
         <button id="reload" class="plain link">${icon('repeat')}Refresh</button></div></div>
       ${m1.online ? '' : `<p class="caution">${m1.updated_at ?
@@ -68,11 +73,11 @@ export function catalogPage(initial) {
       <div class="filters">
         <label class="search">${icon('search')}<input type="search" aria-label="Search experiments"
           placeholder="Search by name, ID or folder" value="${esc(filters.search)}"></label>
-        <select aria-label="Filter by test" ${filters.scope === 'reports' ? 'hidden' : ''}>
+        <select aria-label="Filter by test" ${!trash && filters.scope === 'reports' ? 'hidden' : ''}>
           <option value="">All tests</option>
         </select>
       </div><div id="filtered"></div>`;
-    const rows = filters.scope === 'reports' ? reports : items.filter(item => item.group === filters.scope);
+    const rows = trash ? items : filters.scope === 'reports' ? reports : items.filter(item => item.group === filters.scope);
     const search = $('input', area), kind = $('select', area);
     for (const test of [...new Set(rows.map(category))].sort()) {
       kind.add(new Option(test, test, false, test === filters.test));
@@ -84,7 +89,7 @@ export function catalogPage(initial) {
       const selected = rows.filter(r => (!kind.value || category(r) === kind.value) &&
         [r.name, r.path, r.id, category(r)].some(name => name?.toLowerCase().includes(text)));
       const message = rows.length ? 'No matches. Try a different search or test.' :
-        m1.online ? 'No entries in this section.' : 'Connect M1 and refresh to load your history.';
+        trash && m1.online ? 'Trash is empty.' : m1.online ? 'No entries in this section.' : 'Connect M1 and refresh to load your history.';
       $('#filtered', area).innerHTML = table(selected, message);
     };
     $$('[data-group]', area).forEach(b => b.onclick = () => {
@@ -107,6 +112,7 @@ export function catalogPage(initial) {
     try {
       const updated = await api(force ? 'experiments?refresh=1' : 'experiments');
       const changed = JSON.stringify(updated.items) !== JSON.stringify(library.items) ||
+        JSON.stringify(updated.trash) !== JSON.stringify(library.trash) ||
         JSON.stringify(updated.reports) !== JSON.stringify(library.reports) ||
         JSON.stringify(updated.unavailable) !== JSON.stringify(library.unavailable) ||
         updated.m1.online !== library.m1.online;
