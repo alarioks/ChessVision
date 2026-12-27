@@ -235,7 +235,9 @@ export function guide() {
     <div><dt>Lighting error</dt><dd>${fmt(s.fit_error, 3)}</dd></div>
     <div><dt>Empty controls</dt><dd>${esc(s.empty_controls?.join(' ') || '—')}</dd></div>
     <div><dt>Pi processing</dt><dd>${fmt(s.processing_ms, 1)} ms</dd></div>
-    <div><dt>Pi space free</dt><dd>${size(s.free)}</dd></div></dl></details>` : '';
+    <div><dt>Pi space free</dt><dd>${size(s.free)}</dd></div></dl>
+    <p>After changing the room lighting, reset the camera to lock exposure, white balance and focus again. This clears the live reference. Saved recordings stay intact.</p>
+    <button id="refresh-camera" ${busy(s) ? 'disabled' : ''}>${icon('repeat')}Reset camera</button></details>` : '';
   dialog('Experiment guide', `
     <p>Follow a complete test here, from checking the board to verifying the archive.</p>
     <details open><summary>1. Inspect the camera</summary>
@@ -263,4 +265,17 @@ export function guide() {
       <p>With the M1 online, choose <b>Publish to M1</b> on the Publish tab. The Pi shows copy progress. Closing the browser leaves the job running. DVC stores the raw images on M1. After a fresh restore matches the originals, you can remove the local recording. Restore it later to review the images or run more tools.</p>
       <p>If the publisher is offline, wake the M1 and run <code>sh preview/workspace.sh</code> from the project on your Mac. Retry once the publisher connects.</p>
     </details>`);
+  const refresh = $('#refresh-camera');
+  if (refresh) refresh.onclick = async () => {
+    if (state.live.reference && !confirm('Reset the camera and clear the current live reference?')) return;
+    refresh.disabled = true;
+    try {
+      await api('refresh', {});
+      $('#modal').close();
+      notify('Resetting the camera. Keep the board steady.');
+    } catch (error) {
+      $('#modal').close();
+      notify(error.message, true);
+    }
+  };
 }

@@ -55,7 +55,11 @@ class Studio:
     def submit(self, kind, key=None, body=None):
         with self.lock:
             self.idle()
-            if kind in ("reference", "capture"):
+            if kind == "refresh":
+                if not self.status()["fresh"]:
+                    raise ValueError("The camera is already reconnecting. Wait for the feed to return.")
+                payload = None
+            elif kind in ("reference", "capture"):
                 live = self.status()
                 if (not live["fresh"] or not live.get("still") or len(live.get("markers", [])) != 4
                         or live.get("alignment_error", 6) > 5):
@@ -99,7 +103,7 @@ class Studio:
                 job.update(phase="lock", name=payload["name"], steps=payload["steps"], move=payload["move"],
                            seconds=payload["seconds"], elapsed=0, saved=0)
             self.job = job
-            if kind in ("capture", "reference"):
+            if kind in ("capture", "reference", "refresh"):
                 self.commands.put((kind, payload))
             else:
                 threading.Thread(target=self.execute, args=(kind, meta, payload), daemon=True).start()
@@ -214,6 +218,7 @@ class Studio:
         self.finish(f"Saved {meta['frames']} frames.", phase="saved")
 
     def camera_loop(self):
+        refreshing = False
         while not self.shutdown.is_set():
             try:
                 with closing(self.camera_factory()) as camera:
@@ -223,6 +228,13 @@ class Studio:
                             kind, payload = self.commands.get_nowait()
                         except queue.Empty:
                             kind, payload = None, None
+                        if kind == "refresh":
+                            with self.lock:
+                                self.live = {"state": "Resetting focus, exposure and white balance…"}
+                                self.pictures = {}
+                                self.progress(self.live["state"], 0, 1)
+                            refreshing = True
+                            break  # Close the old camera before reopening and locking the controls.
                         if kind == "capture":
                             try:
                                 self.capture(camera, payload)
@@ -232,6 +244,9 @@ class Studio:
                             continue
                         started = time.monotonic()
                         status = self.preview(camera.capture(), payload)
+                        if refreshing:
+                            refreshing = False
+                            self.finish("Camera reset. Set a new live reference when the board settles.")
                         if kind == "reference":
                             if "error" in status:
                                 self.finish(status["error"], "failed")
@@ -239,12 +254,13 @@ class Studio:
                                 self.finish("Reference set. Inspect the aligned board for changes.")
                         self.shutdown.wait(max(0, .2 - (time.monotonic() - started)))
             except Exception:
+                refreshing = False
                 logging.exception("Camera disconnected")
                 with self.lock:
                     self.live = {"state": "Camera unavailable. Close any other camera app. Retrying…"}
                     self.pictures = {}
                     if (self.job and self.job["state"] == "running"
-                            and self.job["kind"] in ("reference", "capture")):
+                            and self.job["kind"] in ("reference", "capture", "refresh")):
                         if not self.commands.empty():
                             self.commands.get_nowait()
                         self.finish("The camera was disconnected. Check it and try again.", "failed")

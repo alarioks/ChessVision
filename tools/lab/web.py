@@ -99,7 +99,7 @@ class Handler(BaseHTTPRequestHandler):
         if not isinstance(body, dict):
             raise ValueError("Expected an object.")
         studio = self.server.studio
-        if path in ("reference", "capture"):
+        if path in ("reference", "capture", "refresh"):
             return self.json(studio.submit(path, body=body), 202)
         if path.startswith("experiments/") and path.count("/") == 2:
             _, key, action = path.split("/")

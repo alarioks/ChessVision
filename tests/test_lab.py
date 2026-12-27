@@ -298,3 +298,44 @@ def test_publisher_releases_a_silent_link_even_while_copying(tmp_path, monkeypat
             assert not thread.is_alive()
             assert browser.recv(200) == b""
             assert not publisher.available()
+
+
+def test_reset_camera_reopens_and_clears_reference_without_mutating_capture(session):
+    events = []
+    reopened = threading.Event()
+
+    class Camera(RecordingCamera):
+        def __init__(self):
+            super().__init__()
+            events.append("open")
+
+        def close(self):
+            events.append("close")
+
+    class TestStudio(Studio):
+        def finish(self, message, *args, **kwargs):
+            super().finish(message, *args, **kwargs)
+            if self.job["kind"] == "refresh":
+                reopened.set()
+
+    studio = TestStudio(Pipeline(), Camera)
+    with pytest.raises(ValueError):
+        studio.submit("refresh")
+    thread = threading.Thread(target=studio.camera_loop, daemon=True)
+    thread.start()
+    try:
+        deadline = time.monotonic() + 8
+        while not studio.status()["fresh"]:
+            if time.monotonic() > deadline:
+                pytest.fail("camera startup timed out")
+            studio.shutdown.wait(.02)
+        studio.submit("refresh")
+        assert reopened.wait(5)
+        status = studio.status()
+        assert events == ["open", "close", "open"]
+        assert status["fresh"] and not status["reference"] and status["job"]["state"] == "complete"
+        assert library.capture(session)["frames"] == 20
+    finally:
+        studio.shutdown.set()
+        thread.join(2)
+    assert events[-1] == "close"

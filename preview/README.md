@@ -42,6 +42,7 @@ Run three independent takes of each guided test, for 21 clips. Keep the lighting
 
 - **Camera** shows the full view. **Aligned board** straightens the grid using the markers. Expand the image for a closer look. The resolution shown here is the preview resolution. Capture saves the camera's full 2304 × 1296 BGR frames as lossless PNGs.
 - **Markers** counts the corner markers. **Alignment** is their fit error in straightened pixels. Setup requires all four markers and at most 5 pixels of error. If the board shifts, check placement and set a fresh reference.
+- **Guide → Latest camera measurements → Reset camera** lets exposure, focus and white balance settle again. Use it after changing the room lighting if the view is too dark or washed out. It clears the live reference while keeping recordings and reviews intact.
 - **Motion** compares consecutive views. Stillness means little movement. A hand can sit still over a piece.
 - **Set reference** is optional for recording. It takes a new clear live image for continuous comparisons with the supplied empty controls. Each recording establishes its own reference from the first saved frame. Restarting the camera discards the live reference.
 - **Lighting** checks whether one colour correction explains your empty squares. **Edge activity** measures a narrow band outside the grid. **Changed squares** lists candidates and the aligned view outlines them in orange. A candidate could be a piece, a shadow or an obstruction.

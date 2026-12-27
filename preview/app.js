@@ -163,7 +163,7 @@ function showStatus(s) {
   $('span', flag).textContent = s.fresh ? 'Pi connected' : s.disconnected ? 'Disconnected' : 'Camera paused';
   const banner = $('#return');
   banner.hidden = !busy(s) || (s.job.kind === 'capture' && location.hash.startsWith('#recording/')) ||
-    (s.job.kind !== 'capture' && location.hash.startsWith('#experiment/' + s.job.id)) || s.job.kind === 'reference';
+    (s.job.kind !== 'capture' && location.hash.startsWith('#experiment/' + s.job.id)) || ['reference','refresh'].includes(s.job.kind);
   if (!banner.hidden) {
     const link = s.job.kind === 'capture' ? '#recording/' + s.job.id :
       '#experiment/' + s.job.id + (s.job.kind === 'analyze' ? '/analysis' : '/publish');
@@ -191,7 +191,7 @@ async function poll() {
       notify(job.message, job.state === 'failed');
       if (job.kind === 'capture' && location.hash.startsWith('#recording/')) {
         location.replace(job.state === 'failed' ? '#new' : '#experiment/' + job.id + '/review');
-      } else if (job.state === 'complete' && job.kind !== 'reference' &&
+      } else if (job.state === 'complete' && !['reference','refresh'].includes(job.kind) &&
                  (location.hash.startsWith('#experiment/' + job.id) ||
                   ['#live', '#experiments', ''].includes(location.hash))) {
         await route();
