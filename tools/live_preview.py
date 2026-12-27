@@ -1,35 +1,23 @@
-"""Pi-only diagnostic app. References require human confirmation; no game inference."""
-import json
-import math
-import queue
-import threading
-import time
-from contextlib import closing
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
+"""Pi-only live inspection and experiment workspace."""
 
 import cv2
 import numpy as np
 
 from chessvision.board import compute_homography, detect_markers
 from chessvision.camera import PiCamera
-from chessvision.change import (EdgeBand, References, StillnessDetector, change_scores,
-                                changed_squares, correct_lighting, fit_lighting, lighting_ok)
+from chessvision.change import EdgeBand, References, StillnessDetector, compare_squares
+from chessvision.config import square_box_px, square_name
 from chessvision.squares import all_squares, warp
-
-
-def empty_indices(text):
-    names = text.lower().replace(',', ' ').split()
-    if not names or any(len(s) != 2 or s[0] not in 'abcdefgh' or s[1] not in '12345678' for s in names):
-        raise ValueError('Enter empty square names, for example a3 b3 c3.')
-    indices = sorted({(int(s[1]) - 1) * 8 + ord(s[0]) - ord('a') for s in names})
-    if len({(i // 8 + i % 8) % 2 for i in indices}) < 2:
-        raise ValueError('Include empty squares of both colours.')
-    return indices
+from tools.lab.protocols import empty_indices as empty_indices  # Existing live-preview API.
+from tools.lab.studio import Studio
+from tools.lab.web import serve
 
 
 class Pipeline:
     def __init__(self):
+        self.reset()
+
+    def reset(self):
         self.motion = StillnessDetector(max_gap_s=2)
         self.reference = None
         self.edge = None
@@ -45,7 +33,14 @@ class Pipeline:
             if controls is not None:
                 status['error'] = 'Reference not set: all four markers must be visible.'
             return status, None
-        H, error = compute_homography(markers)
+        try:
+            H, error = compute_homography(markers)
+        except ValueError:
+            self.motion.update(None, stamp)
+            status['state'] = 'Cannot align this frame. Check the markers.'
+            if controls is not None:
+                status['error'] = status['state']
+            return status, None
         board = warp(frame, H)
         sample = self.motion.update(board, stamp)
         points = np.vstack([markers[i] for i in sorted(markers)])
@@ -61,6 +56,7 @@ class Pipeline:
                 self.corners = points.copy()
                 self.edge = EdgeBand(H, frame, max_gap_s=2)
                 status['reference'] = True
+                drift = status['drift_px'] = 0.0
         if self.reference is None:
             status['state'] += ' — set a clear reference'
             return status, board
@@ -68,111 +64,26 @@ class Pipeline:
             status['state'] = 'Geometry changed — check placement and set a new reference'
             return status, board
         now = all_squares(board)
-        a, b, residual = fit_lighting(self.reference.squares, now, self.empty)
-        scores = change_scores(self.reference.squares, correct_lighting(now, a, b), 'whole')
-        flags = changed_squares(scores, self.empty)
-        health = lighting_ok(residual, scores, self.empty)
-        # No recognition: never claim no piece change or automatically learn the edge.
+        status.update(compare_squares(self.reference.squares, now, self.empty))
         edge = self.edge.update(frame, stamp, still=sample.still, square_changed=None)
-        status.update(fit_error=residual if math.isfinite(residual) else None,
-                      lighting_ok=health, edge_score=edge.score,
-                      edge_warning=edge.arm_present, scores=scores.tolist(),
-                      candidates=['abcdefgh'[i % 8] + str(i // 8 + 1) for i in flags],
-                      empty_controls=['abcdefgh'[i % 8] + str(i // 8 + 1) for i in self.empty])
+        status.update(edge_score=edge.score, edge_warning=bool(edge.arm_present),
+                      empty_controls=[square_name(i) for i in self.empty])
         if sample.still:
-            status['state'] = 'Candidates ready for inspection' if health else 'Lighting uncertain — inspect controls'
+            status["state"] = ("Candidates ready for inspection" if status["lighting_ok"]
+                               else "Lighting uncertain — inspect controls")
         for i in range(64):
-            x, y = 50 + (i % 8)*100, 50 + (7-i//8)*100
-            cv2.rectangle(board, (x, y), (x+100, y+100), (0, 80, 255) if i in flags else (80, 150, 80), 3)
-            cv2.putText(board, 'abcdefgh'[i % 8]+str(i//8+1), (x+4,y+20), cv2.FONT_HERSHEY_SIMPLEX, .5, (255,255,255), 1)
+            x, y, right, bottom = square_box_px(i)
+            color = (0, 100, 255) if square_name(i) in status["candidates"] else (80, 150, 80)
+            cv2.rectangle(board, (x, y), (right, bottom), color, 3)
+            cv2.putText(board, square_name(i), (x+4, y+20), cv2.FONT_HERSHEY_SIMPLEX, .5,
+                        (255, 255, 255), 1)
         return status, board
 
 
 def main():
-    shared = {'status': {'state': 'Starting camera'}, 'camera': None, 'board': None}
-    guard = threading.Lock()
-    commands = queue.Queue(maxsize=1)
-    page = (Path(__file__).resolve().parents[1] / 'preview/live.html').read_bytes()
-
-    class Handler(BaseHTTPRequestHandler):
-        def log_message(self, *args):
-            pass
-
-        def reply(self, data, kind, code=200):
-            self.send_response(code)
-            self.send_header('Content-Type', kind)
-            self.send_header('Cache-Control', 'no-store')
-            self.send_header('Content-Length', str(len(data)))
-            self.end_headers()
-            self.wfile.write(data)
-
-        def do_GET(self):
-            path = self.path.split('?')[0]
-            with guard:
-                if path == '/':
-                    data, kind = page, 'text/html; charset=utf-8'
-                elif path == '/status':
-                    data, kind = json.dumps(shared['status'], allow_nan=False).encode(), 'application/json'
-                elif path in ('/camera.jpg', '/board.jpg'):
-                    data, kind = shared[path[1:-4]], 'image/jpeg'
-                else:
-                    self.send_error(404)
-                    return
-            if data is None:
-                self.send_error(503)
-            else:
-                self.reply(data, kind)
-
-        def do_POST(self):
-            if self.path != '/reference':
-                self.send_error(404)
-                return
-            if self.headers.get('Origin') != 'http://' + self.headers.get('Host', ''):
-                self.send_error(403)
-                return
-            try:
-                size = int(self.headers.get('Content-Length', '0'))
-                if not 0 < size <= 2048:
-                    raise ValueError('Invalid request length')
-                controls = empty_indices(json.loads(self.rfile.read(size))['empty'])
-                commands.put_nowait(controls)
-            except (ValueError, KeyError, TypeError, queue.Full) as exc:
-                self.reply(str(exc).encode(), 'text/plain', 400)
-                return
-            self.reply(b'Reference requested. Check the status below.', 'text/plain')
-
-    server = ThreadingHTTPServer(('127.0.0.1', 8096), Handler)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    pipeline = Pipeline()
-    try:
-        with closing(PiCamera()) as camera:
-            while True:
-                start = time.monotonic()
-                frame = camera.capture()
-                try:
-                    controls = commands.get_nowait()
-                except queue.Empty:
-                    controls = None
-                status, board = pipeline.update(frame, time.monotonic(), controls)
-                status['processing_ms'] = (time.monotonic()-start)*1000
-                status['updated_at'] = time.time()
-                encoded = {}
-                for name, img in (('camera', frame), ('board', board)):
-                    if img is None:
-                        encoded[name] = None
-                    else:
-                        size = (960, 540) if name == 'camera' else (720, 720)
-                        ok, jpg = cv2.imencode('.jpg', cv2.resize(img, size))
-                        if not ok:
-                            raise OSError('JPEG encoding failed')
-                        encoded[name] = jpg.tobytes()
-                with guard:
-                    shared.update(encoded, status=status)
-                time.sleep(max(0, .2-(time.monotonic()-start)))
-    finally:
-        server.shutdown()
-        server.server_close()
+    cv2.setNumThreads(2)
+    serve(Studio(Pipeline(), PiCamera))
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

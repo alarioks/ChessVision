@@ -306,3 +306,17 @@ def lighting_ok(fit_error: float, scores: np.ndarray, empty, *, k: float = _DEFA
         return False
     flagged = controls > _threshold(controls, k)
     return bool(flagged.mean() <= max_changed_fraction)
+
+
+def compare_squares(reference, current, empty, region="whole"):
+    """Return the same corrected measurements in live inspection and replay."""
+    from chessvision.config import square_name
+
+    a, b, error = fit_lighting(reference, current, empty)
+    scores = change_scores(reference, correct_lighting(current, a, b), region)
+    return {
+        "fit_error": error if math.isfinite(error) else None,
+        "lighting_ok": lighting_ok(error, scores, empty),
+        "candidates": [square_name(i) for i in changed_squares(scores, empty)],
+        "scores": scores.tolist(),
+    }

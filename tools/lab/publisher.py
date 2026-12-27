@@ -1,0 +1,318 @@
+"""User-triggered transfers over the existing M1 → Pi SSH trust relationship.
+
+Run the worker on M1. Its SSH child places a private Unix socket on the Pi.
+Only the Pi lab process uses this socket. There is no second HTTP service,
+new SSH credential, or automatic upload of recordings.
+"""
+
+from __future__ import annotations
+
+import fcntl
+import json
+import os
+from pathlib import Path
+import re
+import select
+import shlex
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from types import SimpleNamespace
+
+from tools import storage
+from tools.lab import library
+
+
+SOCKET = library.STATE / "publisher.sock"
+HEARTBEAT = 5
+EXPIRE = 4 * HEARTBEAT
+SSH = ["ssh", "-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8",
+       "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=3", storage.PI]
+
+
+def available():
+    try:
+        return SOCKET.is_socket() and time.time() - SOCKET.stat().st_mtime < EXPIRE
+    except OSError:
+        return False
+
+
+def exchange(request, progress):
+    """Pi side. The link relays only one bounded job at a time."""
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
+        client.settimeout(5)
+        try:
+            client.connect(str(SOCKET))
+        except OSError:
+            raise ValueError("M1 is offline. Start the publisher on M1 and retry.") from None
+        client.settimeout(1800)
+        client.sendall((json.dumps(request) + "\n").encode())
+        with client.makefile("rb") as responses:
+            for line in responses:
+                reply = json.loads(line)
+                if "error" in reply:
+                    raise ValueError(reply["error"])
+                if "done" in reply:
+                    return reply["done"]
+                progress(reply["message"], reply["step"], reply["total"],
+                         transfer_percent=reply.get("percent"))
+        raise OSError("M1 disconnected. Your files are safe. Reconnect and retry.")
+
+
+def forward(server, source, sink):
+    """Keep the socket alive only while the M1 is sending heartbeats.
+
+    An SSH connection can outlive a sleeping laptop by hours. Expire stale
+    links even during transfers, so a reconnect can take the lock.
+    """
+    conn, pending = None, b""
+    try:
+        while True:
+            ready, _, _ = select.select([source] if conn else [source, server], [], [], EXPIRE)
+            if not ready:
+                return
+            if source in ready:
+                chunk = os.read(source.fileno(), 16384)
+                if not chunk:
+                    return
+                packets = (pending + chunk).split(b"\n")
+                pending = packets.pop()
+                if len(pending) > 16384:
+                    raise ValueError("Invalid publisher response.")
+                for reply in packets:
+                    obj = json.loads(reply)
+                    os.utime(SOCKET)
+                    if obj.get("heartbeat"):
+                        continue
+                    if conn is None:
+                        raise ValueError("Unexpected publisher response.")
+                    conn.sendall(reply + b"\n")
+                    if "done" in obj or "error" in obj:
+                        conn.close()
+                        conn = None
+            if server in ready:
+                conn, _ = server.accept()
+                conn.settimeout(5)
+                with conn.makefile("rb") as stream:
+                    line = stream.readline(4096)
+                if not line.endswith(b"\n"):
+                    conn.close()
+                    conn = None
+                    continue
+                sink.write(line)
+                sink.flush()
+    finally:
+        if conn is not None:
+            conn.close()
+
+
+def relay():
+    """Small SSH stdio relay running as the existing Pi user."""
+    SOCKET.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with (SOCKET.parent / "publisher.lock").open("a") as lock, socket.socket(socket.AF_UNIX) as server:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return  # An existing connection holds the lock. The worker will retry.
+        SOCKET.unlink(missing_ok=True)
+        server.bind(str(SOCKET))
+        SOCKET.chmod(0o600)
+        os.utime(SOCKET, (0, 0))
+        server.listen(1)
+        try:
+            forward(server, sys.stdin.buffer, sys.stdout.buffer)
+        finally:
+            SOCKET.unlink(missing_ok=True)
+
+
+def run(*args, cwd=None):
+    subprocess.run(args, cwd=cwd, check=True, timeout=1500)
+
+
+def transfer(send, message, step, total, command, *args):
+    """Forward rsync's cumulative file progress over the existing SSH link."""
+    flags = ["--info=progress2", "--no-inc-recursive", "--outbuf=N", "--timeout=180",
+             "-e", "ssh -o BatchMode=yes -o ConnectTimeout=8 -o ServerAliveInterval=15"]
+    with subprocess.Popen([command, *flags, *args], stdout=subprocess.PIPE, text=True,
+                          env=dict(os.environ, LC_ALL="C")) as process:
+        last = -1
+        try:
+            for line in process.stdout:
+                match = re.match(r"\s*([\d,]+)\s+(\d+)%", line)
+                if not match:
+                    continue
+                sent = int(match[1].replace(",", ""))
+                percent = int(match[2])
+                if percent != last:
+                    send(f"{message} · {sent / 1024**2:.1f} MiB · {percent}%", step, total, percent)
+                    last = percent
+            if process.wait():
+                raise subprocess.CalledProcessError(process.returncode, process.args)
+        finally:
+            if process.poll() is None:
+                process.terminate()
+
+
+def restore_check(path, record):
+    """Pull through a fresh, independent DVC cache and check every payload file."""
+    remote = subprocess.check_output(["dvc", "config", "remote.m1.url"], text=True).strip()
+    if not Path(remote).is_absolute() or not Path(remote).is_dir():
+        raise ValueError("Configure the local m1 DVC object store on M1.")
+    library.STATE.parent.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=".storage", prefix="check-") as tmp:
+        pointer = Path(f"{path}.dvc")
+        (Path(tmp) / path.parent).mkdir(parents=True)
+        shutil.copyfile(pointer, Path(tmp) / pointer)
+        run("dvc", "init", "--no-scm", cwd=tmp)
+        run("dvc", "remote", "add", "-d", "m1", remote, cwd=tmp)
+        run("dvc", "pull", str(pointer), cwd=tmp)
+        files = library.read(record)["files"]
+        storage.verify(Path(tmp) / path, files)
+        return library.digest(files)
+
+
+def valid_report(name):
+    parts = Path(name).parts
+    if len(parts) == 1:
+        return name in ("capture.json", "review.json")
+    return (len(parts) == 2 and library.VERSION.fullmatch(parts[0])
+            and parts[1] in library.EXPORTS)
+
+
+def receive_reports(key, expected):
+    """Copy only app reports, never clobber a locally modified analysis version."""
+    dest = library.folder(key)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=dest.parent, prefix=".incoming-") as tmp:
+        run("rsync", "-rt", "--checksum", f"{storage.PI}:{storage.PI_ROOT}/{dest}/", f"{tmp}/")
+        files = storage.inventory(Path(tmp))
+        if (library.digest(files) != expected or "capture.json" not in files
+                or not all(valid_report(name) for name in files)):
+            raise ValueError("Report files changed during transfer. Check the recording and retry.")
+        if dest.exists():
+            old = storage.inventory(dest)
+            for name in old:
+                if name != "review.json" and old[name] != files.get(name):
+                    raise ValueError("Different reports already exist on M1. Preserved both sources.")
+        dest.mkdir(exist_ok=True)
+        for name in files:
+            target = dest / name
+            target.parent.mkdir(exist_ok=True)
+            (Path(tmp) / name).replace(target)
+        storage.verify(dest, files)
+    return library.digest(files)
+
+
+def perform(request, send):
+    """M1 accepts only server-generated IDs. Never execute browser-supplied commands."""
+    key = library.checked_id(request["id"])
+    path = library.raw(key)
+    record = storage.CATALOG / f"{path}.json"
+    operation = request["op"]
+    if operation == "restore":
+        send("Checking the M1 copy", 1, 2)
+        if not path.exists():
+            run("dvc", "pull", "-r", "m1", f"{path}.dvc")
+        files = library.read(record)["files"]
+        if library.digest(files) != request["raw"]:
+            raise ValueError("Archive identity does not match this experiment.")
+        storage.verify(path, files)
+        send("Returning the recording to the Pi", 2, 2)
+        transfer(send, "Returning the recording to the Pi", 2, 2,
+                 "rsync", "-art", "--checksum", "--partial", f"{path}/",
+                 f"{storage.PI}:{storage.PI_ROOT}/.storage/experiments/restore-{key}/")
+        return {"raw": library.digest(files)}
+    if operation != "publish":
+        raise ValueError("Unknown archive operation.")
+    send("Copying and verifying the recording", 1, 4)
+    storage.ingest(path, False, record, transfer=lambda *args: transfer(
+        send, "Copying the recording to M1", 1, 4, *args))
+    files = storage.inventory(path)
+    if library.digest(files) != request["raw"]:
+        raise ValueError("The recording changed during transfer. Neither source was removed.")
+    meta = library.read(path / "experiment.json")
+    if meta["id"] != key:
+        raise ValueError("Unexpected recording identity.")
+    send("Publishing to the M1 DVC store", 2, 4)
+    storage.publish(path, record, SimpleNamespace(
+        revision=meta["revision"], source="pi", captured_at=meta["captured_at"],
+        status="lab", remote="m1", dry_run=False))
+    send("Restoring into a fresh cache and checking SHA-256", 3, 4)
+    verified = restore_check(path, record)
+    if verified != request["raw"]:
+        raise ValueError("DVC restore check failed. The Pi copy is unchanged.")
+    send("Verifying the analysis reports", 4, 4)
+    reports = receive_reports(key, request["reports"])
+    return {"raw": verified, "reports": reports, "files": len(files),
+            "pointer": str(path) + ".dvc", "dvc": Path(f"{path}.dvc").read_text()}
+
+
+def serve_link(link):
+    finished = threading.Event()
+    writing = threading.Lock()
+
+    def respond(body):
+        with writing:
+            link.stdin.write(json.dumps(body) + "\n")
+            link.stdin.flush()
+
+    def heartbeat():
+        try:
+            while not finished.is_set():
+                respond({"heartbeat": True})
+                finished.wait(HEARTBEAT)
+        except (OSError, ValueError):
+            link.terminate()
+
+    sender = threading.Thread(target=heartbeat, daemon=True)
+    sender.start()
+    try:
+        handle_requests(link.stdout, respond)
+    finally:
+        finished.set()
+        sender.join(timeout=2)
+
+
+def handle_requests(requests, respond):
+    def progress(message, step, total, percent=None):
+        respond({"message": message, "step": step, "total": total, "percent": percent})
+
+    for line in requests:
+        try:
+            done = perform(json.loads(line), progress)
+        except subprocess.CalledProcessError as exc:
+            print(f"Publisher failed: {exc}", file=sys.stderr)
+            respond({"error": f"{exc.cmd[0]} failed on M1. Check storage and the connection, then retry."})
+        except (ValueError, KeyError, TypeError, OSError, subprocess.TimeoutExpired) as exc:
+            respond({"error": str(exc)[:400]})
+        else:
+            respond({"done": done})
+
+
+def worker():
+    """Maintain an outbound SSH connection. Only a user request initiates data transfer."""
+    while True:
+        with subprocess.Popen(
+            [*SSH, f"cd {shlex.quote(storage.PI_ROOT)} && exec python3 -u -m tools.lab.publisher link"],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
+        ) as link:
+            try:
+                serve_link(link)
+            except (BrokenPipeError, ConnectionError):
+                pass
+            finally:
+                link.terminate()
+        time.sleep(5)
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["link"]:
+        relay()
+    elif sys.argv[1:] == ["worker"]:
+        worker()
+    else:
+        raise SystemExit("Use python3 -m tools.lab.publisher worker on M1.")

@@ -1,0 +1,1 @@
+"""Local ChessVision experiment workspace."""

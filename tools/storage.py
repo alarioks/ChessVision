@@ -13,6 +13,7 @@ import sys
 CATALOG = Path("storage/catalog")
 INCOMING = Path(".storage/incoming")
 PI = "cv-pi"
+PI_ROOT = "ChessVision"
 ROOTS = ("data/sessions", "data/setup", "data/experiments", "data/releases",
          "data/calibration", "runs", "models", "results/step-4-board-geometry")
 
@@ -74,10 +75,10 @@ def remote_inventory(folder):
         ["ssh", PI, "python3 -"], input=program, text=True))
 
 
-def ingest(path, dry, record):
+def ingest(path, dry, record, *, transfer=None):
     if not str(path).startswith(("data/sessions/", "data/setup/", "data/experiments/", "data/calibration/")):
         raise ValueError("Ingest accepts Pi capture folders only")
-    source = f"ChessVision/{path}"
+    source = f"{PI_ROOT}/{path}"
     files = remote_inventory(source)
     if record.exists() and json.loads(record.read_text())["files"] != files:
         raise ValueError("This ID already refers to different content in the catalog")
@@ -90,8 +91,9 @@ def ingest(path, dry, record):
         return
     staging = INCOMING / path
     staging.mkdir(parents=True, exist_ok=True)
-    run("rsync", "-art", "--checksum", "--partial", "--exclude=.DS_Store",
-        f"{PI}:{source}/", f"{staging}/")
+    copy = transfer or run
+    copy("rsync", "-art", "--checksum", "--partial", "--exclude=.DS_Store",
+         f"{PI}:{source}/", f"{staging}/")
     verify(staging, files)
     if remote_inventory(source) != files:
         raise ValueError("Source changed during transfer. Wait until capture finishes.")

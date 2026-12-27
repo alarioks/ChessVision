@@ -38,25 +38,35 @@ Lighting correction uses squares known to be empty. When a current position is v
 
 These are design hypotheses to evaluate on held-out games and obstructions. A photograph alone cannot establish turn, castling rights or en-passant rights; setup and move history supply that information.
 
-## Live inspection without models
+## Experiment workspace
 
-Use the diagnostic web app to inspect alignment, motion, lighting correction, edge evidence and highlighted square changes. Confirm a clear reference manually and enter verified empty control squares. Keep those controls empty during a comparison. It does not infer pieces or record moves.
+Inspect the physical board, record a named test, review individual frames, run selected vision tools and publish a verified archive from one browser tab. The Pi serves the interface and owns the camera. The M1 is only needed when publishing or restoring footage.
 
-On the Pi, from the repository root:
-
-```sh
-ssh cv-pi
-cd ~/ChessVision
-sh preview/live.sh
-```
-
-From another terminal on your computer:
+From the project root on the computer with the browser, run
 
 ```sh
-ssh -N -L 8096:127.0.0.1:8096 cv-pi
+sh preview/workspace.sh
 ```
 
-Open <http://localhost:8096>. Stop with `sh preview/live.sh stop` on the Pi. Only one camera application can run at a time; finish guided capture before starting this app. The launcher stops the normal preview camera. To return to normal preview, stop the live app, then run `sh preview/run.sh stop` and `sh preview/run.sh`. Live frames and references stay in RAM and are discarded when the app stops.
+Open [ChessVision](http://localhost:8096) and choose **Guide**. The [experiment walkthrough](preview/README.md) covers the seven guided tests, custom captures, interpreting results and starting each service independently.
+
+```mermaid
+flowchart LR
+  UI[Browser via SSH] --> Pi[Pi camera and experiment service]
+  Pi --> Live[Live inspection in memory]
+  Pi -->|Start capture| Raw[PNG frames, timestamps and board lock]
+  Raw --> Review[Manual visibility labels]
+  Raw --> Replay[Selected analysis tools on Pi]
+  Review --> Replay
+  Replay --> Reports[Versioned scores, plots and reports]
+  Raw -->|Publish| Store[M1 DVC store]
+  Reports -->|Publish| Results[M1 step results]
+  Store --> Verify[Independent restore and SHA-256 check]
+  Results --> Verify
+  Verify -->|User confirms| Cleanup[Remove Pi recording]
+```
+
+The experiment workspace keeps visibility labels independent of the detector and leaves move acceptance to the game tracker. An operator can compare the same recording under several settings without changing the original images.
 
 ## Hardware and storage
 
