@@ -304,6 +304,16 @@ def test_archive_http_never_serves_raw_frames_and_rejects_foreign_posts(experime
                 client.close()
 
         try:
+            # Old tabs used the local detail URL for every row. Support it
+            # only for metadata and keep all raw and mutation routes isolated.
+            assert get("/experiments/")[0] == 200
+            for key in (experiment.key, "report-change"):
+                status, body = get("/experiments/" + key)
+                assert status == 200
+                item = json.loads(body)
+                assert item["id"] == key and item["archived"] and item["local"] is False
+                assert item["reports"]
+                assert get("/experiments/" + key + "/frame/0")[0] == 400
             root = "/archive/" + experiment.key
             assert get(root + "/frame/0")[0] == 404
             assert get(root + "/files/../board.json")[0] == 404

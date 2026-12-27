@@ -68,7 +68,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(b"", "image/jpeg", 204)
             return self.send(data, "image/jpeg")
         params = parse_qs(urlsplit(self.path).query)
-        if path == "experiments":
+        if path in ("experiments", "experiments/"):
             return self.json(archive.listing(force=params.get("refresh") == ["1"],
                                              quick=params.get("quick") == ["1"]))
         parts = path.split("/")
@@ -88,11 +88,17 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(data, mime, download=f"{key}-{name}" if download else None)
         if len(parts) < 2 or parts[0] != "experiments":
             raise FileNotFoundError
-        key = library.checked_id(parts[1])
+        # A detail link can refer to any ID returned by the unified list.
+        # Playback, local reports and mutations below still require a Pi lab ID.
         if len(parts) == 2:
+            key = catalog.checked(parts[1])
+            if (not library.RUN_ID.fullmatch(key) or
+                    (not library.raw(key).is_dir() and not (library.folder(key) / "capture.json").exists())):
+                return self.json(dict(archive.detail(key), local=False))
             meta = library.describe(key, detail=True)
             meta["review_digest"] = library.digest(meta["review"])
             return self.json(meta)
+        key = library.checked_id(parts[1])
         if len(parts) == 4 and parts[2] in ("frame", "board") and re.fullmatch(r"\d{1,6}", parts[3]):
             index = int(parts[3])
             if index >= library.capture(key)["frames"]:

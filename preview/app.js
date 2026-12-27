@@ -81,12 +81,19 @@ async function route() {
     history.replaceState(null, '', currentView);
     return;
   }
-  currentView = location.href;
   const generation = ++routing;
   page?.destroy?.();
   page = null;
   $('#modal').close();
-  const [name = 'live', id, tab = 'review', file] = (location.hash.slice(1) || 'live').split('/');
+  let [name = 'live', id, tab = 'review', file] = (location.hash.slice(1) || 'live').split('/');
+  // An older tab can leave #experiment/<M1 ID>/review in the address bar.
+  // Normalize it before requesting Pi-only playback or review metadata.
+  if (name === 'experiment' && /^(arc-|report-)/.test(id)) {
+    name = 'archive';
+    tab = 'review';
+    history.replaceState(null, '', '#archive/' + encodeURIComponent(id));
+  }
+  currentView = location.href;
   const live = name === 'live';
   for (const link of $$('nav a')) {
     if (live === (link.hash === '#live')) link.setAttribute('aria-current', 'page');
