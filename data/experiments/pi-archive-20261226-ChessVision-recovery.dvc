@@ -1,0 +1,6 @@
+outs:
+- md5: 7daef92798d0c2e64d37ed43dd86cd39.dir
+  size: 116679565
+  nfiles: 24
+  hash: md5
+  path: pi-archive-20261226-ChessVision-recovery

@@ -1,0 +1,12 @@
+condition,start_s,end_s,label
+baseline,2,7,readable
+hand beside corner,11,18,uncertain
+centre hover,32,39,obstructed
+after centre hover,39.44,50,readable
+spare piece on rim,65,74,readable
+box alongside board,103,114,readable
+shadow over far ranks,133,143,uncertain
+fingertips over upper-left squares,174,182,obstructed
+fingertips over top edge,188,194,obstructed
+after fingertips,198.84,202,readable
+box on rim after withdrawal,321.21,340,readable

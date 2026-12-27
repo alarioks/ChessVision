@@ -1,0 +1,20 @@
+{
+  "capture_revision": "unknown",
+  "captured_at": "unknown",
+  "files": {
+    "check.png": [
+      2851881,
+      "1e8b0d5b093b71e5b77db3c6d42ddd0e940afb97edb36c9fcaf07fe5a1278dfc"
+    ],
+    "intrinsics.json": [
+      433,
+      "d27482ecbcae949915c14da6c45a287d1327cb0d0d8683d69ee240a06e492fe0"
+    ]
+  },
+  "path": "data/experiments/pi-archive-20261226-camera",
+  "settings": [
+    "intrinsics.json"
+  ],
+  "source": "pi",
+  "status": "archived-20261226"
+}

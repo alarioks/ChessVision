@@ -1,0 +1,6 @@
+outs:
+- md5: 88ac18cfc860bdbf7c39eedf4d492f94.dir
+  size: 1285418
+  nfiles: 8
+  hash: md5
+  path: pi-archive-20261226-cv-next

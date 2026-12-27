@@ -7,12 +7,12 @@ BORDER_PX = 50  # Margin on each side of the playing area.
 WARP_SIZE = 900  # 8 * SQUARE_PX + 2 * BORDER_PX
 
 # Physical measurements in millimetres. Geometry uses the eight-square grid.
-BOARD_TOTAL_MM = 305  # Overall length and width, measured separately.
-SQUARE_MM = 38
-BOARD_MM = 8 * SQUARE_MM  # 304 mm playing span
+BOARD_TOTAL_MM = None  # Outer dimensions of this board have yet to be measured.
+SQUARE_MM = 35
+BOARD_MM = 8 * SQUARE_MM  # 280 mm playing span
 MARKER_MM = 30
-MARKER_GAP_MM = 5
-KING_HEIGHT_MM = 80
+MARKER_GAP_MM = 4
+KING_HEIGHT_MM = 65
 MARKER_LAYOUT = {0: "a8", 1: "h8", 2: "h1", 3: "a1"}
 
 

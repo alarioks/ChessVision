@@ -1,0 +1,267 @@
+"""Single camera owner and background jobs shared by all browser tabs."""
+
+from __future__ import annotations
+
+from contextlib import closing
+from datetime import datetime, timezone
+import logging
+from pathlib import Path
+import queue
+from secrets import token_hex
+import shutil
+import threading
+import time
+
+import cv2
+
+from tools import record_still, storage
+from tools.lab import analysis, library, protocols, publisher
+
+
+class Busy(RuntimeError):
+    pass
+
+
+def jpeg(frame, size):
+    small = cv2.resize(frame, size, interpolation=cv2.INTER_AREA)
+    ok, jpg = cv2.imencode(".jpg", small, [cv2.IMWRITE_JPEG_QUALITY, 85])
+    if not ok:
+        raise OSError("Camera preview encoding failed.")
+    return jpg.tobytes()
+
+
+class Studio:
+    def __init__(self, pipeline, camera_factory):
+        self.lock = threading.RLock()
+        self.pipeline = pipeline
+        self.camera_factory = camera_factory
+        self.commands = queue.Queue()
+        self.shutdown = threading.Event()
+        self.stop_capture = threading.Event()
+        self.job = None
+        self.live = {"state": "Starting camera"}
+        self.pictures = {}
+
+    def status(self):
+        with self.lock:
+            return dict(self.live, job=self.job.copy() if self.job else None,
+                        fresh=time.time() - self.live.get("updated_at", 0) < 3,
+                        publisher=publisher.available(), free=shutil.disk_usage(".").free)
+
+    def idle(self):
+        if self.job and self.job["state"] == "running":
+            raise Busy("Another job is running. Wait until it finishes.")
+
+    def submit(self, kind, key=None, body=None):
+        with self.lock:
+            self.idle()
+            if kind == "refresh":
+                if not self.status()["fresh"]:
+                    raise ValueError("The camera is already reconnecting. Wait for the feed to return.")
+                payload = None
+            elif kind in ("reference", "capture"):
+                live = self.status()
+                if (not live["fresh"] or not live.get("still") or len(live.get("markers", [])) != 4
+                        or live.get("alignment_error", 6) > 5):
+                    raise ValueError("Keep all four markers visible and wait for the board to settle.")
+                if kind == "capture":
+                    if not record_still.PROFILE.is_file():
+                        raise ValueError("The Pi needs data/camera/intrinsics.json before recording.")
+                    if live["free"] <= record_still.RESERVE_BYTES + 10 * 1024**2:
+                        raise ValueError("Free some disk space on the Pi before starting.")
+                    payload = protocols.setup(body)
+                    self.stop_capture.clear()
+                    key = payload["id"]
+                else:
+                    payload = protocols.empty_indices(body.get("empty"))
+            else:
+                meta = library.describe(key, detail=True)
+                if kind != "restore" and not meta["local"]:
+                    raise ValueError("Restore this recording from M1 first.")
+                if kind == "review":
+                    if body.get("previous") != library.digest(meta["review"]):
+                        raise Busy("This review changed in another tab. Refresh before editing.")
+                    review = protocols.review(body, meta["times"])
+                    library.save(library.folder(key) / "review.json", review)
+                    return {"saved": True, "digest": library.digest(review)}
+                if kind == "analyze":
+                    payload = protocols.analysis_options(body, meta["frames"])
+                elif kind in ("publish", "restore", "remove"):
+                    if kind == "restore" and (meta["local"] or not meta["receipt"]):
+                        raise ValueError("This experiment does not need restoring.")
+                    if kind == "publish" and meta["stale"]:
+                        raise ValueError("Run analysis again to include your latest review.")
+                    if kind == "remove" and (not meta["published"] or body.get("confirm") != key):
+                        raise ValueError("Confirm removal only after publishing the latest results.")
+                    payload = None
+                else:
+                    raise ValueError("Unknown operation.")
+
+            job = {"kind": kind, "id": key, "token": token_hex(8), "state": "running",
+                   "message": "Starting…", "done": 0, "total": 1}
+            if kind == "capture":
+                job.update(phase="lock", name=payload["name"], steps=payload["steps"], move=payload["move"],
+                           seconds=payload["seconds"], elapsed=0, saved=0)
+            self.job = job
+            if kind in ("capture", "reference", "refresh"):
+                self.commands.put((kind, payload))
+            else:
+                threading.Thread(target=self.execute, args=(kind, meta, payload), daemon=True).start()
+            return job.copy()
+
+    def stop(self, key, token):
+        with self.lock:
+            job = self.job
+            if not job or (job["kind"], job["state"], job["id"], job["token"]) != (
+                    "capture", "running", key, token):
+                raise Busy("This capture is no longer running.")
+            self.stop_capture.set()
+
+    def progress(self, message, done, total, **fields):
+        with self.lock:
+            self.job.update(message=message, done=done, total=total, **fields)
+
+    def finish(self, message, state="complete", **fields):
+        with self.lock:
+            self.job.update(state=state, message=message, **fields)
+
+    def execute(self, kind, meta, payload):
+        try:
+            if kind == "analyze":
+                version = analysis.analyze(meta, payload, self.progress)
+                self.finish("Analysis saved.", version=version)
+            else:
+                self.archive(kind, meta)
+        except Exception as exc:
+            logging.exception("Experiment job failed")
+            self.finish(str(exc) or "Operation failed. Retry from the experiment.", "failed")
+
+    def archive(self, kind, meta):
+        key, receipt = meta["id"], meta["receipt"]
+        source = library.raw(key)
+        if kind == "restore":
+            size = meta["bytes"]
+            if shutil.disk_usage(".").free < size + record_still.RESERVE_BYTES:
+                raise ValueError("There is not enough room on the Pi to restore this recording.")
+            staging = library.STATE / f"restore-{key}"
+            staging.mkdir(parents=True, exist_ok=True)
+            if staging.resolve() != Path.cwd() / staging:
+                raise ValueError("Invalid restore destination.")
+            result = publisher.exchange({"op": "restore", "id": key, "raw": receipt["raw"]}, self.progress)
+            if (result["raw"] != receipt["raw"] or source.exists()
+                    or library.digest(storage.inventory(staging)) != receipt["raw"]):
+                raise ValueError("Restore verification failed. The archive is unchanged.")
+            source.parent.mkdir(parents=True, exist_ok=True)
+            staging.rename(source)
+            self.finish("Restored and verified on the Pi.")
+            return
+        self.progress("Checking files on the Pi", 0, 4)
+        raw_digest = library.digest(storage.inventory(source))
+        reports = library.digest(storage.inventory(library.folder(key)))
+        if kind == "remove":
+            if raw_digest != receipt["raw"] or reports != receipt["reports"]:
+                raise ValueError("Files changed since publishing. Keep this copy and check the archive.")
+            shutil.rmtree(source)
+            self.finish("Pi recording removed. Reports and the M1 archive are available.")
+            return
+        reply = publisher.exchange({"op": "publish", "id": key, "raw": raw_digest,
+                                    "reports": reports}, self.progress)
+        if reply.get("raw") != raw_digest or reply.get("reports") != reports:
+            raise ValueError("Archive mismatch. Kept the Pi copy.")
+        library.save(library.receipt_path(key), dict(
+            reply, analysis=meta["latest"], review=library.digest(meta["review"]),
+            verified_at=datetime.now(timezone.utc).isoformat()))
+        self.finish("Published to M1 and verified with a fresh DVC restore.")
+
+    def preview(self, frame, controls=None):
+        start = time.monotonic()
+        status, board = self.pipeline.update(frame, start, controls)
+        pictures = {"camera": jpeg(frame, (960, 540))}
+        if board is not None:
+            pictures["board"] = jpeg(board, (720, 720))
+        with self.lock:
+            self.live = dict(status, processing_ms=(time.monotonic() - start) * 1000,
+                             updated_at=time.time(), has_board=board is not None)
+            self.pictures = pictures
+        return status
+
+    def capture(self, camera, setup):
+        key = setup["id"]
+        seconds = setup["seconds"]
+        paths = record_still.recording_paths(key, seconds, 1)
+        controls = protocols.empty_indices(" ".join(setup["empty"]))
+
+        def locking(image, count):
+            if self.stop_capture.is_set():
+                raise InterruptedError("Stopped before capture. No frames saved.")
+            if count % 3 == 0:
+                self.preview(image)
+            self.progress("Locking the board. Keep your hands clear.", count, 30)
+
+        def confirm_reference(image):
+            if self.preview(image, controls).get("error"):
+                raise ValueError("Setup changed before the first frame. Check the board and retry.")
+
+        def recording(image, saved, elapsed):
+            # Leave analysis for replay, so disk writes get priority and the raw pixels stay untouched.
+            camera_jpg = jpeg(image, (960, 540))
+            with self.lock:
+                self.live = {"updated_at": time.time(), "state": "Recording", "recording": True}
+                self.pictures = {"camera": camera_jpg}
+                self.progress("Recording", min(seconds, elapsed), seconds, saved=saved,
+                              phase="capture", elapsed=elapsed)
+
+        record_still.record_open_camera(camera, paths, seconds, 1, on_lock=locking,
+                                        on_first=confirm_reference, on_frame=recording,
+                                        stop=self.stop_capture, experiment=setup)
+        meta = library.index_recording(key)
+        self.finish(f"Saved {meta['frames']} frames.", phase="saved")
+
+    def camera_loop(self):
+        refreshing = False
+        while not self.shutdown.is_set():
+            try:
+                with closing(self.camera_factory()) as camera:
+                    self.pipeline.reset()
+                    while not self.shutdown.is_set():
+                        try:
+                            kind, payload = self.commands.get_nowait()
+                        except queue.Empty:
+                            kind, payload = None, None
+                        if kind == "refresh":
+                            with self.lock:
+                                self.live = {"state": "Resetting focus, exposure and white balance…"}
+                                self.pictures = {}
+                                self.progress(self.live["state"], 0, 1)
+                            refreshing = True
+                            break  # Close the old camera before reopening and locking the controls.
+                        if kind == "capture":
+                            try:
+                                self.capture(camera, payload)
+                            except Exception as exc:
+                                logging.exception("Capture failed")
+                                self.finish(str(exc), "failed")
+                            continue
+                        started = time.monotonic()
+                        status = self.preview(camera.capture(), payload)
+                        if refreshing:
+                            refreshing = False
+                            self.finish("Camera reset. Set a new live reference when the board settles.")
+                        if kind == "reference":
+                            if "error" in status:
+                                self.finish(status["error"], "failed")
+                            else:
+                                self.finish("Reference set. Inspect the aligned board for changes.")
+                        self.shutdown.wait(max(0, .2 - (time.monotonic() - started)))
+            except Exception:
+                refreshing = False
+                logging.exception("Camera disconnected")
+                with self.lock:
+                    self.live = {"state": "Camera unavailable. Close any other camera app. Retrying…"}
+                    self.pictures = {}
+                    if (self.job and self.job["state"] == "running"
+                            and self.job["kind"] in ("reference", "capture", "refresh")):
+                        if not self.commands.empty():
+                            self.commands.get_nowait()
+                        self.finish("The camera was disconnected. Check it and try again.", "failed")
+                self.shutdown.wait(3)

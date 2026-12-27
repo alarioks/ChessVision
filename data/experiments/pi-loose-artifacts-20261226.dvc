@@ -1,0 +1,6 @@
+outs:
+- md5: f44d4e5592a2643d765ed0806f0801ff.dir
+  size: 51422
+  nfiles: 3
+  hash: md5
+  path: pi-loose-artifacts-20261226

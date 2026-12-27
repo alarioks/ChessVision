@@ -1,0 +1,8 @@
+limit,moves_deferred,move_total,hands_deferred,hand_total,readable_deferred,readable_total
+4,28,49,91,173,361,569
+8,10,49,31,173,271,569
+12,6,49,5,173,40,569
+16,5,49,1,173,4,569
+20,5,49,0,173,1,569
+24,3,49,0,173,0,569
+32,0,49,0,173,0,569
