@@ -1,0 +1,482 @@
+{
+  "date": "2026-12-26",
+  "remote": "M1 /home/samarpan/chessvision-storage/dvc-store",
+  "pi_collections": [
+    {
+      "source": "/home/koiralas2/ChessVision/data/sessions/20261222-1714",
+      "target": "data/sessions/20261222-1714",
+      "files": 2,
+      "bytes": 2758
+    },
+    {
+      "source": "/home/koiralas2/ChessVision/data/sessions/20261222-1731",
+      "target": "data/sessions/20261222-1731",
+      "files": 2,
+      "bytes": 2777
+    },
+    {
+      "source": "/home/koiralas2/ChessVision/data/sessions/20261222-1737",
+      "target": "data/sessions/20261222-1737",
+      "files": 2,
+      "bytes": 2784
+    },
+    {
+      "source": "/home/koiralas2/ChessVision/data/sessions/20261222-1756",
+      "target": "data/sessions/20261222-1756",
+      "files": 2,
+      "bytes": 2767
+    },
+    {
+      "source": "/home/koiralas2/ChessVision/data/sessions/tape-drift-20261222-183302",
+      "target": "data/sessions/tape-drift-20261222-183302",
+      "files": 2,
+      "bytes": 8972378
+    },
+    {
+      "source": "/home/koiralas2/ChessVision/data/sessions/tape-nudge-20261222-183753",
+      "target": "data/sessions/tape-nudge-20261222-183753",
+      "files": 2,
+      "bytes": 8894878
+    },
+    {
+      "source": "/home/koiralas2/ChessVision/data/setup/field-30deg-20261223-184615",
+      "target": "data/setup/field-30deg-20261223-184615",
+      "files": 1,
+      "bytes": 433
+    },
+    {
+      "source": "/home/koiralas2/ChessVision/data/setup/field-30deg-20261223-184653",
+      "target": "data/setup/field-30deg-20261223-184653",
+      "files": 60,
+      "bytes": 248713794
+    },
+    {
+      "source": "/home/koiralas2/ChessVision/data/setup/field-45deg-20261223-185007",
+      "target": "data/setup/field-45deg-20261223-185007",
+      "files": 60,
+      "bytes": 232763754
+    },
+    {
+      "source": "/home/koiralas2/ChessVision/data/setup/field-overhead-20261223-191039",
+      "target": "data/setup/field-overhead-20261223-191039",
+      "files": 60,
+      "bytes": 258132627
+    },
+    {
+      "source": "/home/koiralas2/ChessVision/data/setup/specs-30deg",
+      "target": "data/setup/specs-30deg",
+      "files": 66,
+      "bytes": 286751329
+    },
+    {
+      "source": "/home/koiralas2/ChessVision/data/experiments/curtain-35mm-20261224-160958",
+      "target": "data/experiments/curtain-35mm-20261224-160958",
+      "files": 73,
+      "bytes": 340751787
+    },
+    {
+      "source": "/home/koiralas2/ChessVision/data/experiments/drift-makeshift-20261223-125528",
+      "target": "data/experiments/drift-makeshift-20261223-125528",
+      "files": 601,
+      "bytes": 759763015
+    },
+    {
+      "source": "/home/koiralas2/ChessVision/data/experiments/drift-rigid-20261223-133740",
+      "target": "data/experiments/drift-rigid-20261223-133740",
+      "files": 4,
+      "bytes": 3536217
+    },
+    {
+      "source": "/home/koiralas2/ChessVision/data/experiments/drift-rigid-20261223-133754",
+      "target": "data/experiments/drift-rigid-20261223-133754",
+      "files": 601,
+      "bytes": 616714773
+    },
+    {
+      "source": "/home/koiralas2/ChessVision/data/experiments/edge-band-20261224-194856",
+      "target": "data/experiments/edge-band-20261224-194856",
+      "files": 3416,
+      "bytes": 321927452
+    },
+    {
+      "source": "/home/koiralas2/ChessVision/data/experiments/empty-board-20261223-182511",
+      "target": "data/experiments/empty-board-20261223-182511",
+      "files": 10,
+      "bytes": 43835557
+    },
+    {
+      "source": "/home/koiralas2/ChessVision/data/experiments/empty-board-20261223-182823",
+      "target": "data/experiments/empty-board-20261223-182823",
+      "files": 10,
+      "bytes": 44014387
+    },
+    {
+      "source": "/home/koiralas2/ChessVision/data/experiments/lamp-35mm-20261224-160716",
+      "target": "data/experiments/lamp-35mm-20261224-160716",
+      "files": 80,
+      "bytes": 358009203
+    },
+    {
+      "source": "/home/koiralas2/ChessVision/data/experiments/move-e2-e4-20261223-191925",
+      "target": "data/experiments/move-e2-e4-20261223-191925",
+      "files": 2,
+      "bytes": 9282018
+    },
+    {
+      "source": "/home/koiralas2/ChessVision/data/experiments/moves-35mm-20261224-163633",
+      "target": "data/experiments/moves-35mm-20261224-163633",
+      "files": 62,
+      "bytes": 280405157
+    },
+    {
+      "source": "/home/koiralas2/ChessVision/data/experiments/shadow-35mm-20261224-160821",
+      "target": "data/experiments/shadow-35mm-20261224-160821",
+      "files": 64,
+      "bytes": 278759506
+    },
+    {
+      "source": "/home/koiralas2/ChessVision/data/experiments/side-35mm-20261224-161115",
+      "target": "data/experiments/side-35mm-20261224-161115",
+      "files": 88,
+      "bytes": 407539451
+    },
+    {
+      "source": "/home/koiralas2/ChessVision/data/experiments/still-35mm-20261224-1459",
+      "target": "data/experiments/still-35mm-20261224-1459",
+      "files": 555,
+      "bytes": 2854387358
+    },
+    {
+      "source": "/home/koiralas2/ChessVision/data/experiments/still-check-35mm-20261224-1458",
+      "target": "data/experiments/still-check-35mm-20261224-1458",
+      "files": 27,
+      "bytes": 119211849
+    },
+    {
+      "source": "/home/koiralas2/ChessVision/data/calibration/live-20261223-173603",
+      "target": "data/calibration/live-20261223-173603",
+      "files": 26,
+      "bytes": 87760968
+    },
+    {
+      "source": "/home/koiralas2/ChessVision/data/calibration/views",
+      "target": "data/calibration/views",
+      "files": 26,
+      "bytes": 91072777
+    },
+    {
+      "source": "/home/koiralas2/ChessVision/data/calibration/views-02",
+      "target": "data/calibration/views-02",
+      "files": 26,
+      "bytes": 93000646
+    },
+    {
+      "source": "/home/koiralas2/ChessVision/data/phone_tests",
+      "target": "data/phone_tests",
+      "files": 3,
+      "bytes": 23217660
+    },
+    {
+      "source": "/home/koiralas2/ChessVision/data/camera",
+      "target": "data/experiments/pi-archive-20261226-camera",
+      "files": 2,
+      "bytes": 2852314
+    },
+    {
+      "source": "/home/koiralas2/ChessVision-recovery",
+      "target": "data/experiments/pi-archive-20261226-ChessVision-recovery",
+      "files": 24,
+      "bytes": 116679565
+    },
+    {
+      "source": "/tmp/cv510.X3PkYC",
+      "target": "data/experiments/pi-archive-20261226-cv510-X3PkYC",
+      "files": 16,
+      "bytes": 1319878
+    },
+    {
+      "source": "/tmp/cv-next",
+      "target": "data/experiments/pi-archive-20261226-cv-next",
+      "files": 8,
+      "bytes": 1285418
+    },
+    {
+      "source": [
+        "/home/koiralas2/ChessVision/data/sessions/stillness-20261222-181031.csv",
+        "/home/koiralas2/ChessVision/data/sessions/marker-drift-20261222-182343.csv",
+        "/tmp/cv-restore14.svg"
+      ],
+      "target": "data/experiments/pi-loose-artifacts-20261226",
+      "files": 3,
+      "bytes": 51422
+    }
+  ],
+  "restore_checks": [
+    {
+      "path": "data/calibration/live-20261223-173603",
+      "files": 26,
+      "bytes": 87760968,
+      "catalog_sha256": "708b65ae78bea5d8216c26612b3bcebbaa1be7274c932128726815006ef775a7"
+    },
+    {
+      "path": "data/calibration/views-02",
+      "files": 26,
+      "bytes": 93000646,
+      "catalog_sha256": "f82e9a8ad8b1ac2cdcee686dd27d2177f85500b38e46afb607f7be361a1844fe"
+    },
+    {
+      "path": "data/calibration/views",
+      "files": 26,
+      "bytes": 91072777,
+      "catalog_sha256": "618d4c7c46dfb7f5d6eeb270517a247f8065d2b0bef50a82427b12ae530f5728"
+    },
+    {
+      "path": "data/experiments/curtain-35mm-20261224-160958",
+      "files": 73,
+      "bytes": 340751787,
+      "catalog_sha256": "ad7c71e7d8cb7eea111a0fdf3397640cfb2d680a9646293eb8c728bc2dd863c5"
+    },
+    {
+      "path": "data/experiments/drift-makeshift-20261223-125528",
+      "files": 601,
+      "bytes": 759763015,
+      "catalog_sha256": "f3a708f98208878131f25cf0a5c8f0f21860516418bec801ce0ad80a0bc7a7c6"
+    },
+    {
+      "path": "data/experiments/drift-rigid-20261223-133740",
+      "files": 4,
+      "bytes": 3536217,
+      "catalog_sha256": "ff0a6efdbf6284180ddc533d8f38109a7ee0e33a882fbc82e81b8773f0cd0df7"
+    },
+    {
+      "path": "data/experiments/drift-rigid-20261223-133754",
+      "files": 601,
+      "bytes": 616714773,
+      "catalog_sha256": "d638176f7ffc2d0663900881825bfa28466766d742737382fe73eb8c3ac147f5"
+    },
+    {
+      "path": "data/experiments/edge-band-20261224-194856",
+      "files": 3416,
+      "bytes": 321927452,
+      "catalog_sha256": "df870e3ac1534ddf0fc9b8ecb9d4cc1b829b53bf9f22641814d7c2c7722279ea"
+    },
+    {
+      "path": "data/experiments/empty-board-20261223-182511",
+      "files": 10,
+      "bytes": 43835557,
+      "catalog_sha256": "78cc0d2525aa56591a094e37ed3e227e2c51a27922232b59c452dc3782401c81"
+    },
+    {
+      "path": "data/experiments/empty-board-20261223-182823",
+      "files": 10,
+      "bytes": 44014387,
+      "catalog_sha256": "4a4d8291be13b2b7386d1e326b9aadfc900144891db11251254b23c233e386ff"
+    },
+    {
+      "path": "data/experiments/lamp-35mm-20261224-160716",
+      "files": 80,
+      "bytes": 358009203,
+      "catalog_sha256": "d93c99edc63c21216cef244bf06f0567144c02081a50d5fa2e35133c355b7fa8"
+    },
+    {
+      "path": "data/experiments/m1-legacy",
+      "files": 4,
+      "bytes": 6319352,
+      "catalog_sha256": "1182dcc8178688e62d8202a2bd7db8c8ab056f062c8fac4fdfce88fe7c1cd588"
+    },
+    {
+      "path": "data/experiments/move-e2-e4-20261223-191925",
+      "files": 2,
+      "bytes": 9282018,
+      "catalog_sha256": "5bf24c05e3ed3902c5e53f7a631051d1f7c11467fb26a8501646afbda3a56fbc"
+    },
+    {
+      "path": "data/experiments/moves-35mm-20261224-163633",
+      "files": 62,
+      "bytes": 280405157,
+      "catalog_sha256": "2a16de3a3c2ab89114f42a19177bbb64c6933c8da66cc8da472f6f72e5aec3dd"
+    },
+    {
+      "path": "data/experiments/pi-archive-20261226-ChessVision-recovery",
+      "files": 24,
+      "bytes": 116679565,
+      "catalog_sha256": "d8c76ced8aa92b28accdde1693867f3b660f898f8b0197f0c6532a942a7d19a8"
+    },
+    {
+      "path": "data/experiments/pi-archive-20261226-camera",
+      "files": 2,
+      "bytes": 2852314,
+      "catalog_sha256": "cf968f78f6ad5a58f5740b0841ba8405b015662d93f83a72c11878b7d7e169e4"
+    },
+    {
+      "path": "data/experiments/pi-archive-20261226-cv-next",
+      "files": 8,
+      "bytes": 1285418,
+      "catalog_sha256": "385d38c159afc809781e60b50c80cb679f2337761e91312d08e79b2cd85952fb"
+    },
+    {
+      "path": "data/experiments/pi-archive-20261226-cv510-X3PkYC",
+      "files": 16,
+      "bytes": 1319878,
+      "catalog_sha256": "0e03cc757c5bcc57923acf2209df01be1760ec069586daf0b21243771047a66d"
+    },
+    {
+      "path": "data/experiments/pi-field-20261222",
+      "files": 6,
+      "bytes": 2873397,
+      "catalog_sha256": "7cd0d4f09dd13dcf836cf09a30e35eab5d5564d50d9ed686bad5c8e6849c3328"
+    },
+    {
+      "path": "data/experiments/shadow-35mm-20261224-160821",
+      "files": 64,
+      "bytes": 278759506,
+      "catalog_sha256": "c09df87965c9fccd9479ad30c640db9f700a9b60ed6e67f328dd8aba4b97b4a9"
+    },
+    {
+      "path": "data/experiments/side-35mm-20261224-161115",
+      "files": 88,
+      "bytes": 407539451,
+      "catalog_sha256": "6ea33124c401f5c22aebfef738ca7d5a2e9e543cd91defe84827899c6eeb66e4"
+    },
+    {
+      "path": "data/experiments/still-35mm-20261224-1459",
+      "files": 555,
+      "bytes": 2854387358,
+      "catalog_sha256": "9754cb023d4c0bdbad6d0d11f838520bfe26b3a8650a1bcd26f1169942fb0914"
+    },
+    {
+      "path": "data/experiments/still-check-35mm-20261224-1458",
+      "files": 27,
+      "bytes": 119211849,
+      "catalog_sha256": "860d13c821ab3c1103a8fba8c2f208656da42ccd5468dbbc7ded8b43c0bcfe2c"
+    },
+    {
+      "path": "data/phone_tests",
+      "files": 3,
+      "bytes": 23217660,
+      "catalog_sha256": "13302fc7819d0bd794e6ceca6df0bcae07af9930bda4c3e546bb0002d222301c"
+    },
+    {
+      "path": "data/sessions/20261222-1714",
+      "files": 2,
+      "bytes": 2758,
+      "catalog_sha256": "121f49bfb39cdef33278dd2c47851e50156d634391a7248a39ecc050e7ed977d"
+    },
+    {
+      "path": "data/sessions/20261222-1731",
+      "files": 2,
+      "bytes": 2777,
+      "catalog_sha256": "7cbf4abd7ae4bbcd521d382f161191ba8a43dc228a13beaa7e22ad5717d219bf"
+    },
+    {
+      "path": "data/sessions/20261222-1737",
+      "files": 2,
+      "bytes": 2784,
+      "catalog_sha256": "b743569108d147dffb82f674f836d34594c5adffb7e28b823fa14f0c5a5a3615"
+    },
+    {
+      "path": "data/sessions/20261222-1756",
+      "files": 2,
+      "bytes": 2767,
+      "catalog_sha256": "aa6deec86693c6e4cc9f2ce422bb92334c10bb4831881059ffbbf32c7b21b38f"
+    },
+    {
+      "path": "data/sessions/tape-drift-20261222-183302",
+      "files": 2,
+      "bytes": 8972378,
+      "catalog_sha256": "9e2461ef85bfa5d5204cafbe0e4cf2bfbfee9d9bdcfe1d0643195869dd5c30fe"
+    },
+    {
+      "path": "data/sessions/tape-nudge-20261222-183753",
+      "files": 2,
+      "bytes": 8894878,
+      "catalog_sha256": "0905c00063be4f22b1db158a55c9275280c569ec4057bb1dac8b1970f2f071e3"
+    },
+    {
+      "path": "data/setup/field-30deg-20261223-184615",
+      "files": 1,
+      "bytes": 433,
+      "catalog_sha256": "7c41f80de65cc559116d4171d6432c1f2282f682a6ea8f9aa55a9c3a497d57e7"
+    },
+    {
+      "path": "data/setup/field-30deg-20261223-184653",
+      "files": 60,
+      "bytes": 248713794,
+      "catalog_sha256": "955908e569e4d097b5f3153ee7c5a576800f734ade71b33aadd54d1b6c3dcc16"
+    },
+    {
+      "path": "data/setup/field-45deg-20261223-185007",
+      "files": 60,
+      "bytes": 232763754,
+      "catalog_sha256": "c13ef692ce5772340eca5bf69e7913d310b7be7a0332a84ff82ef4633563b796"
+    },
+    {
+      "path": "data/setup/field-overhead-20261223-191039",
+      "files": 60,
+      "bytes": 258132627,
+      "catalog_sha256": "da6e0e5f7afec2c8f6b0c8e2a6cc275498892b0be3861b9b127dc10de0bdca8b"
+    },
+    {
+      "path": "data/setup/specs-30deg",
+      "files": 66,
+      "bytes": 286751329,
+      "catalog_sha256": "650e8eec34fc9f8e4c678636761bd5073c37342f6e691d3677a3fa85a2e79ef2"
+    },
+    {
+      "path": "results/step-4-board-geometry/specs-30deg",
+      "files": 10,
+      "bytes": 28397404,
+      "catalog_sha256": "f5745ccb1c07b8a520fa037969d0482ef30e2416a2eb223efd5438e25caccf82"
+    },
+    {
+      "path": "results/step-4-board-geometry/tape-drift-20261222-183302",
+      "files": 2,
+      "bytes": 8972378,
+      "catalog_sha256": "541397381f07f877a6966961719da5dbf9da5731252678ed18bbeef7be1f6eb0"
+    },
+    {
+      "path": "results/step-4-board-geometry/tape-nudge-20261222-183753",
+      "files": 2,
+      "bytes": 8894878,
+      "catalog_sha256": "a72b98d3514a77f7d4094ef5a41db7f212a977caf5253e989f2a9f89e449c3ad"
+    },
+    {
+      "path": "data/experiments/pi-loose-artifacts-20261226",
+      "files": 3,
+      "bytes": 51422,
+      "catalog_sha256": "d99bff69fbf35688ed4dbf928d5d0dcb9e96dbaf6b879edfed6bbffc9c4dc3c4"
+    }
+  ],
+  "m4_cleanup": [
+    {
+      "source": "data/phone_tests",
+      "files": 3,
+      "bytes": 23217660
+    },
+    {
+      "source": "results/step-4-board-geometry/specs-30deg",
+      "files": 10,
+      "bytes": 28397404
+    },
+    {
+      "source": "results/step-4-board-geometry/tape-drift-20261222-183302",
+      "files": 2,
+      "bytes": 8972378
+    },
+    {
+      "source": "results/step-4-board-geometry/tape-nudge-20261222-183753",
+      "files": 2,
+      "bytes": 8894878
+    },
+    {
+      "source": ".dvc/cache",
+      "files": 21,
+      "bytes": 69483696
+    },
+    {
+      "source": ".storage/pilot",
+      "files": 21,
+      "bytes": 69483696
+    }
+  ]
+}

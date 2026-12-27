@@ -1,0 +1,22 @@
+{
+  "capture_revision": "unknown",
+  "captured_at": "unknown",
+  "files": {
+    "cv-restore14.svg": [
+      31307,
+      "e0a4a3d2ec55fb78f8ebcae9d37d81e4b7a386aec623d6fc3a0f723a176cc4b0"
+    ],
+    "marker-drift-20261222-182343.csv": [
+      11788,
+      "c0a7c5798badb0e70678e5d19bec8c38b2634ad1524b73a337ffe94792bcbc45"
+    ],
+    "stillness-20261222-181031.csv": [
+      8327,
+      "c8071dadd7030fc02defa93b5b6da02a300de69b5d4abe415b62d91fc01b5266"
+    ]
+  },
+  "path": "data/experiments/pi-loose-artifacts-20261226",
+  "settings": [],
+  "source": "pi",
+  "status": "archived-20261226"
+}

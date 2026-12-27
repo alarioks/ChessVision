@@ -1,0 +1,42 @@
+{
+  "capture_revision": "unknown",
+  "captured_at": "unknown",
+  "files": {
+    "candidate_experiments.py": [
+      3255,
+      "0ac48a93fe553e2c7c41665af90a9d35ac5095c4d1f01227b4bb53429756eae9"
+    ],
+    "candidate_workload.csv": [
+      323,
+      "d8775936a30271cb9523469acfeb7c75d49430d6ee080befaaed298586600585"
+    ],
+    "change_moves.csv": [
+      81422,
+      "59f69b2f33bcf30e14670b6fc7bab41eb7c7ab2ee35271457e11f93dd445acf0"
+    ],
+    "change_moves_scores.csv": [
+      193076,
+      "7d8fdf6a34f4db268ad9c88e7f3c0295efabf9b9cd375dc7ad600efccfbffa53"
+    ],
+    "edge_band_scores.csv": [
+      535221,
+      "7d275da1d5bd9f9d1af9a6aeaae983afdc13143c5b8720d175ecd89a2e3c9d13"
+    ],
+    "flag_count_sweep.csv": [
+      246,
+      "d2ff787c4f76f10e9b6054fba099e7945b3951f07e29645c5dd8ff8b2da711a4"
+    ],
+    "legal_ranking.csv": [
+      5091,
+      "8feea0996e63386516782f146af7fe17f8b0eac05e92cd33635a783c3fa09ef2"
+    ],
+    "readability_scores.csv": [
+      466784,
+      "503956a11139bf2a9276323182d8a1140d32ac00b5ec99f94d79d720d8112ae5"
+    ]
+  },
+  "path": "data/experiments/pi-archive-20261226-cv-next",
+  "settings": [],
+  "source": "pi",
+  "status": "archived-20261226"
+}

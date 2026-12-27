@@ -1,0 +1,74 @@
+{
+  "capture_revision": "unknown",
+  "captured_at": "unknown",
+  "files": {
+    "chessvision/__init__.py": [
+      0,
+      "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    ],
+    "chessvision/__pycache__/__init__.cpython-313.pyc": [
+      138,
+      "c51eb3f1952d5a4622f7b0ab405a9111439701277fec21a3f8bd6cf6c65d9877"
+    ],
+    "chessvision/__pycache__/board.cpython-313.pyc": [
+      10443,
+      "145b577c637dfcff10e5c9d11d22c1d4015fc0dedc0fdd5024ec6d13ef9aea4a"
+    ],
+    "chessvision/__pycache__/change.cpython-313.pyc": [
+      21195,
+      "4e2043833dbaffc8a2cc0d7939ffa0a54af1db9f9a80df2c60301445b2121e2f"
+    ],
+    "chessvision/__pycache__/config.cpython-313.pyc": [
+      3379,
+      "11b81b143baabb6b37e743a1d25654d470c003c548fb42266f69844159c8ba93"
+    ],
+    "chessvision/__pycache__/squares.cpython-313.pyc": [
+      5735,
+      "d1b6648415ee130cf413e04d3424277e08f39189d02569b0e66e4a3fd1af53ca"
+    ],
+    "chessvision/board.py": [
+      5805,
+      "37fde7b1db0101dad97abf6e27d86f3e0d61da607671c23678ec699fd9728254"
+    ],
+    "chessvision/change.py": [
+      13245,
+      "12b92999b3026a949360c1f8eb535548ebdae94b4d35262d00ad40c7156cc450"
+    ],
+    "chessvision/config.py": [
+      2758,
+      "a2c235673ab7f6c9c592b189811e98b7d99a5e5122de89ece3f837f8575a8cb4"
+    ],
+    "chessvision/squares.py": [
+      3404,
+      "d7ca3a64eb384f8a79cc198d632662b9a6c363e28c2c11b8cdfde6104d52311c"
+    ],
+    "edge_scores.csv": [
+      535221,
+      "7d275da1d5bd9f9d1af9a6aeaae983afdc13143c5b8720d175ecd89a2e3c9d13"
+    ],
+    "readability_raw.csv": [
+      410063,
+      "0671be9fa5b3eb727a20d3d2f32a0ec3afa5708ecf1923796b4fd93c0a49d1b4"
+    ],
+    "readability_replay.py": [
+      2732,
+      "3cfdbcde199c7dd74ad0b50b3396a22a1a5f6042c143319f80259548b0c32747"
+    ],
+    "replay.py": [
+      2256,
+      "9d8e5e98b8208ea331f4daac8b10828de26253bb1d52ed3954d5084773a38419"
+    ],
+    "replay2.py": [
+      2381,
+      "015d94e1956af2be2949eb1ca1718079474360a204dfb02cf4bb290f1f1aaa08"
+    ],
+    "resized_scores.csv": [
+      301123,
+      "37cd10450df8f797ea8c75b0ed971e392af5930cff178a02614816894a9713e4"
+    ]
+  },
+  "path": "data/experiments/pi-archive-20261226-cv510-X3PkYC",
+  "settings": [],
+  "source": "pi",
+  "status": "archived-20261226"
+}

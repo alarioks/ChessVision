@@ -1,0 +1,6 @@
+outs:
+- md5: cc3eb2d94c17c63e2b6218c0f7fd329f.dir
+  size: 2852314
+  nfiles: 2
+  hash: md5
+  path: pi-archive-20261226-camera

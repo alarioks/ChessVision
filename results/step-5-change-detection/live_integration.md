@@ -36,7 +36,10 @@ Pi's guided capture and recording source files matched the Mac copies byte for
 byte. The additional resized-marker diagnostic script from the Pi scratch folder
 is preserved as `edge_band_resized_diagnostic.py`; it is not the headline replay.
 
-## Storage blocker
+## Storage blocker (resolved 2026-12-26)
+
+Completed archive, restore verification and cleanup are documented in
+[storage_migration.md](storage_migration.md). The following records the original blocker.
 
 `cv-m1` at 192.168.1.85 timed out repeatedly during this work. Consequently no
 new DVC migration or removal of local originals was performed. The Pi contains
