@@ -40,7 +40,7 @@ These are design hypotheses to evaluate on held-out games and obstructions. A ph
 
 ## Experiment workspace
 
-Inspect the physical board, record a named test, review individual frames, run selected vision tools and publish a verified archive from one browser tab. The Pi serves the interface and owns the camera. The M1 is only needed when publishing or restoring footage.
+Inspect the physical board, record a named test, review individual frames and run selected vision tools in one browser tab. The Pi owns the camera and can capture, review and analyze local recordings offline. The M1 hosts the central experiment catalog, DVC recordings and versioned study results.
 
 From the project root on the computer with the browser, run
 
@@ -63,10 +63,17 @@ flowchart LR
   Reports -->|Publish| Results[M1 step results]
   Store --> Verify[Independent restore and SHA-256 check]
   Results --> Verify
-  Verify -->|User confirms| Cleanup[Remove Pi recording]
+  Verify -->|User confirms| Cleanup[Remove verified Pi copy]
+  Store --> Catalog[M1 catalog and SHA-256 inventories]
+  Results --> Catalog
+  Catalog -->|Small searchable index| Pi
+  Results -->|Selected report only| Pi
+  Store -->|Reanalyze selected frames| Memory[Pi memory]
+  Memory --> Replay
+  Replay -->|Save new archive version| Results
 ```
 
-The experiment workspace keeps visibility labels independent of the detector and leaves move acceptance to the game tracker. An operator can compare the same recording under several settings without changing the original images.
+Open [Experiments](http://localhost:8096/#experiments) to search historical captures, supporting collections and study reports. Select a file to read it. **Reanalyze** streams the chosen frames and reference through Pi memory and saves a new version on M1. The Pi keeps a small searchable index when M1 is offline. Visibility labels stay independent of detector outputs and the game tracker controls move acceptance.
 
 ## Hardware and storage
 

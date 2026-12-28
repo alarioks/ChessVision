@@ -1,6 +1,7 @@
 import {$, $$, api, busy, date, dialog, errorBox, esc, fmt, icon, notify, options, picker, size, state} from './ui.js';
 import {player, playerMarkup} from './player.js';
 import {analysisPage} from './results.js';
+import {bindManage, manageButton} from './manage.js';
 
 function reviewPage(body, meta) {
   const base = '/experiments/' + meta.id;
@@ -35,7 +36,6 @@ function reviewPage(body, meta) {
         <button id="add" type="submit">${icon('plus')}Add interval</button>
       </form>
       <div id="intervals"></div>
-      ${meta.local ? '' : `<a href="#experiment/${meta.id}/publish">See storage details to restore and edit</a>`}
       <label>Review notes<textarea rows="2" id="notes" maxlength="2000"
         placeholder="Record anything unexpected">${esc(meta.review.notes)}</textarea></label>
       <p class="problem" role="alert" hidden></p>
@@ -168,29 +168,25 @@ function publishPage(body, meta) {
       </dl>
       ${meta.stale ? `<p>Review changed. <a href="#experiment/${meta.id}/analysis">Run analysis again</a> before publishing.</p>` : ''}
       <p id="archive-hint" class="help"></p>
-      ${!meta.local ? `<button id="restore" class="primary">${icon('download')}Restore to Pi</button>` :
-        meta.published ? `<button id="remove">Remove Pi recording</button>
-        <p class="help">The results remain available. You can restore the recording from M1 for playback.</p>` :
+      ${meta.published ? `<a class="button primary" href="#archive/${meta.id}">${icon('storage')}Open M1 results</a>
+        <button id="remove">Remove Pi copy</button>
+        <p class="help">Finish reviewing the images first. Reanalysis can stream them from M1 after removal.</p>` :
         `<button class="primary" id="publish">${icon('upload')}Publish to M1</button>`}
       <p role="alert" class="problem" hidden></p>
     </aside>
   </div>`;
   let sending = false;
-  const action = !meta.local ? 'restore' : meta.published ? 'remove' : 'publish';
+  const action = meta.published ? 'remove' : 'publish';
   const button = $('#' + action);
   function update(s) {
     const online = s.publisher && !s.disconnected;
     $('#publisher').textContent = online ? 'Connected' : 'Offline';
     $('#publisher').className = online ? 'good' : 'warn';
     $('#archive-hint').textContent = action === 'remove' ? 'The Pi rechecks the recording before removal.' :
-      online ? (action === 'restore' ? 'Copy the verified recording back for replay.' :
-      'The Pi keeps its copy until you choose to remove it.') :
+      online ? 'The Pi keeps its copy until you choose to remove it.' :
       'Wake the M1 and start the ChessVision publisher there. Reconnection is automatic.';
     button.disabled = sending || busy(s) || s.disconnected || (action !== 'remove' && !online) ||
-      (action === 'publish' && meta.stale) || (action === 'restore' && !receipt);
-    if (!meta.local && !receipt) {
-      $('#archive-hint').textContent = 'The Pi has a report but no verified archive receipt. Check this recording on M1.';
-    }
+      (action === 'publish' && meta.stale);
     $$('.timeline li', body).forEach((li,i) => {
       const active = busy(s) && s.job.id === meta.id && s.job.kind === 'publish' ? s.job.done : 0;
       li.classList.toggle('past', meta.published || i + 1 < active);
@@ -208,23 +204,24 @@ function publishPage(body, meta) {
   }
   button.onclick = () => {
     if (action !== 'remove') return run();
-    const box = dialog('Remove the Pi recording?', `
-      <p>This removes ${size(meta.bytes)} of images for <b>${esc(meta.name)}</b> from this Pi. Your M1 archive and the review and results stay available.</p>
-      <div class="actions"><button id="cancel-remove">Cancel</button><button class="danger" id="confirm-remove">Remove recording</button></div>`);
+    const box = dialog('Remove the Pi copy?', `
+      <p>This removes ${size(meta.bytes)} of images and the local review and reports for <b>${esc(meta.name)}</b>. They stay on M1. The Pi keeps your test setup and verification receipt. Finish reviewing frames before removal.</p>
+      <div class="actions"><button id="cancel-remove">Cancel</button><button class="danger" id="confirm-remove">Remove Pi copy</button></div>`);
     $('#cancel-remove').onclick = () => box.close();
     $('#confirm-remove').onclick = () => { box.close(); run(); };
   };
   return {update};
 }
 
-export function experimentPage(main, meta, tab) {
+export function experimentPage(main, meta, tab, reload) {
   if (!meta || !['review','analysis','publish'].includes(tab)) throw Error('Choose a saved experiment.');
   const link = '#experiment/' + meta.id + '/';
   main.innerHTML = `<a href="#experiments" class="back">${icon('back')}Experiments</a>
-    <div class="row heading"><h1>${esc(meta.name)}</h1>
+    <div class="row heading"><h1>${esc(meta.name)}</h1><div class="actions">
+      ${manageButton(meta)}
       ${tab === 'publish' ? `<a href="#new/${meta.id}" class="button">${icon('repeat')}Repeat test</a>` :
         `<a class="button primary" href="${link}publish">${icon(meta.published ? 'check' : 'upload')}${meta.published ? 'Published' : 'Publish to M1'}</a>`}
-    </div>
+    </div></div>
     <nav class="tabs" aria-label="Experiment">
       ${['review','analysis','publish'].map(t =>
         `<a href="${link + t}" ${t === tab ? 'aria-current="page"' : ''}>${t[0].toUpperCase() + t.slice(1)}</a>`).join('')}
@@ -233,6 +230,7 @@ export function experimentPage(main, meta, tab) {
     <div id="job" role="status" hidden><b></b><progress></progress></div>
     <div id="experiment-body"></div>`;
   const page = {review: reviewPage, analysis: analysisPage, publish: publishPage}[tab]($('#experiment-body'), meta);
+  bindManage(main, meta, reload, page.canLeave);
   return {destroy: page.destroy, canLeave: page.canLeave, update(s) {
     const job = s.job;
     const show = job?.id === meta.id && job.state !== 'complete';
@@ -242,7 +240,7 @@ export function experimentPage(main, meta, tab) {
       $('#job').classList.toggle('problem', job.state === 'failed');
       $('#job progress').hidden = job.state === 'failed';
       $('#job progress').max = job.total;
-      const transferring = job.kind === 'publish' || job.kind === 'restore';
+      const transferring = job.kind === 'publish';
       $('#job progress').value = transferring ? Math.max(0, job.done - 1) + (job.transfer_percent || 0) / 100 : job.done;
     }
     page.update(s);

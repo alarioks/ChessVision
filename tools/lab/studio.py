@@ -5,7 +5,6 @@ from __future__ import annotations
 from contextlib import closing
 from datetime import datetime, timezone
 import logging
-from pathlib import Path
 import queue
 from secrets import token_hex
 import shutil
@@ -15,7 +14,7 @@ import time
 import cv2
 
 from tools import record_still, storage
-from tools.lab import analysis, library, protocols, publisher
+from tools.lab import analysis, archive, bridge, library, protocols, publisher, reanalysis
 
 
 class Busy(RuntimeError):
@@ -38,7 +37,9 @@ class Studio:
         self.commands = queue.Queue()
         self.shutdown = threading.Event()
         self.stop_capture = threading.Event()
+        self.stop_replay = threading.Event()
         self.job = None
+        self.managing = False
         self.live = {"state": "Starting camera"}
         self.pictures = {}
 
@@ -49,13 +50,38 @@ class Studio:
                         publisher=publisher.available(), free=shutil.disk_usage(".").free)
 
     def idle(self):
-        if self.job and self.job["state"] == "running":
+        if self.managing or (self.job and self.job["state"] == "running"):
             raise Busy("Another job is running. Wait until it finishes.")
 
-    def submit(self, kind, key=None, body=None):
+    def manage(self, key, action, body):
         with self.lock:
             self.idle()
-            if kind == "refresh":
+            self.managing = True
+        try:
+            archive.manage(key, action, body)
+            return {"saved": True}
+        finally:
+            with self.lock:
+                self.managing = False
+
+    def submit(self, kind, key=None, body=None):
+        if kind == "replay":
+            # Never hold the camera lock during an SSH round trip.
+            with self.lock:
+                self.idle()
+            meta = archive.detail(key)
+            if meta.get("trashed"):
+                raise ValueError("Restore this experiment from Trash first.")
+            if not meta["online"]:
+                raise bridge.Offline(bridge.OFFLINE)
+            if body.get("fingerprint") != meta.get("fingerprint"):
+                raise ValueError("The recording changed. Refresh the catalog.")
+            payload = reanalysis.options(meta, body)
+        with self.lock:
+            self.idle()
+            if kind == "replay":
+                self.stop_replay.clear()
+            elif kind == "refresh":
                 if not self.status()["fresh"]:
                     raise ValueError("The camera is already reconnecting. Wait for the feed to return.")
                 payload = None
@@ -76,8 +102,10 @@ class Studio:
                     payload = protocols.empty_indices(body.get("empty"))
             else:
                 meta = library.describe(key, detail=True)
-                if kind != "restore" and not meta["local"]:
-                    raise ValueError("Restore this recording from M1 first.")
+                if meta["trashed"]:
+                    raise ValueError("Restore this experiment from Trash first.")
+                if not meta["local"]:
+                    raise ValueError("Open the M1 catalog to reanalyze this recording.")
                 if kind == "review":
                     if body.get("previous") != library.digest(meta["review"]):
                         raise Busy("This review changed in another tab. Refresh before editing.")
@@ -86,9 +114,7 @@ class Studio:
                     return {"saved": True, "digest": library.digest(review)}
                 if kind == "analyze":
                     payload = protocols.analysis_options(body, meta["frames"])
-                elif kind in ("publish", "restore", "remove"):
-                    if kind == "restore" and (meta["local"] or not meta["receipt"]):
-                        raise ValueError("This experiment does not need restoring.")
+                elif kind in ("publish", "remove"):
                     if kind == "publish" and meta["stale"]:
                         raise ValueError("Run analysis again to include your latest review.")
                     if kind == "remove" and (not meta["published"] or body.get("confirm") != key):
@@ -99,6 +125,8 @@ class Studio:
 
             job = {"kind": kind, "id": key, "token": token_hex(8), "state": "running",
                    "message": "Starting…", "done": 0, "total": 1}
+            if kind == "replay":
+                job["options"] = payload
             if kind == "capture":
                 job.update(phase="lock", name=payload["name"], steps=payload["steps"], move=payload["move"],
                            seconds=payload["seconds"], elapsed=0, saved=0)
@@ -112,13 +140,18 @@ class Studio:
     def stop(self, key, token):
         with self.lock:
             job = self.job
-            if not job or (job["kind"], job["state"], job["id"], job["token"]) != (
-                    "capture", "running", key, token):
-                raise Busy("This capture is no longer running.")
-            self.stop_capture.set()
+            if (not job or job["kind"] not in ("capture", "replay") or job.get("saving")
+                    or (job["state"], job["id"], job["token"]) != ("running", key, token)):
+                raise Busy("This job can no longer be stopped.")
+            if job["kind"] == "replay":
+                self.stop_replay.set()
+            else:
+                self.stop_capture.set()
 
     def progress(self, message, done, total, **fields):
         with self.lock:
+            if fields.get("saving") and self.stop_replay.is_set():
+                raise reanalysis.Cancelled
             self.job.update(message=message, done=done, total=total, **fields)
 
     def finish(self, message, state="complete", **fields):
@@ -127,11 +160,17 @@ class Studio:
 
     def execute(self, kind, meta, payload):
         try:
-            if kind == "analyze":
+            if kind == "replay":
+                version = reanalysis.run(meta, payload, self.progress, self.stop_replay)
+                archive.invalidate()
+                self.finish("New results saved on M1.", version=version)
+            elif kind == "analyze":
                 version = analysis.analyze(meta, payload, self.progress)
                 self.finish("Analysis saved.", version=version)
             else:
                 self.archive(kind, meta)
+        except reanalysis.Cancelled:
+            self.finish("Reanalysis stopped. Previous reports are unchanged.", "cancelled")
         except Exception as exc:
             logging.exception("Experiment job failed")
             self.finish(str(exc) or "Operation failed. Retry from the experiment.", "failed")
@@ -139,38 +178,34 @@ class Studio:
     def archive(self, kind, meta):
         key, receipt = meta["id"], meta["receipt"]
         source = library.raw(key)
-        if kind == "restore":
-            size = meta["bytes"]
-            if shutil.disk_usage(".").free < size + record_still.RESERVE_BYTES:
-                raise ValueError("There is not enough room on the Pi to restore this recording.")
-            staging = library.STATE / f"restore-{key}"
-            staging.mkdir(parents=True, exist_ok=True)
-            if staging.resolve() != Path.cwd() / staging:
-                raise ValueError("Invalid restore destination.")
-            result = publisher.exchange({"op": "restore", "id": key, "raw": receipt["raw"]}, self.progress)
-            if (result["raw"] != receipt["raw"] or source.exists()
-                    or library.digest(storage.inventory(staging)) != receipt["raw"]):
-                raise ValueError("Restore verification failed. The archive is unchanged.")
-            source.parent.mkdir(parents=True, exist_ok=True)
-            staging.rename(source)
-            self.finish("Restored and verified on the Pi.")
-            return
+        if kind not in ("publish", "remove"):
+            raise ValueError("Open the M1 catalog to reanalyze recordings.")
         self.progress("Checking files on the Pi", 0, 4)
         raw_digest = library.digest(storage.inventory(source))
         reports = library.digest(storage.inventory(library.folder(key)))
         if kind == "remove":
             if raw_digest != receipt["raw"] or reports != receipt["reports"]:
                 raise ValueError("Files changed since publishing. Keep this copy and check the archive.")
+            # The operator explicitly confirmed removal. Keep only the tiny
+            # capture setup (for Repeat test) and the verification receipt.
             shutil.rmtree(source)
-            self.finish("Pi recording removed. Reports and the M1 archive are available.")
+            for version in library.versions(key):
+                shutil.rmtree(library.folder(key) / version)
+            (library.folder(key) / "review.json").unlink(missing_ok=True)
+            library.save(library.receipt_path(key), dict(receipt, released_at=datetime.now(timezone.utc).isoformat()))
+            archive.invalidate()
+            self.finish("Pi recording removed. Open the results on M1 for reanalysis.")
             return
         reply = publisher.exchange({"op": "publish", "id": key, "raw": raw_digest,
-                                    "reports": reports}, self.progress)
+                                    "reports": reports, "name": library.display(key).get("name")}, self.progress)
         if reply.get("raw") != raw_digest or reply.get("reports") != reports:
             raise ValueError("Archive mismatch. Kept the Pi copy.")
         library.save(library.receipt_path(key), dict(
             reply, analysis=meta["latest"], review=library.digest(meta["review"]),
             verified_at=datetime.now(timezone.utc).isoformat()))
+        archive.invalidate()
+        # Also remember the new collection for an offline catalog after removal.
+        archive.snapshot(force=True)
         self.finish("Published to M1 and verified with a fresh DVC restore.")
 
     def preview(self, frame, controls=None):

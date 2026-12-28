@@ -23,7 +23,11 @@ class Reading(NamedTuple):
 
 
 def load_lock(folder, alignment):
-    board = json.loads((folder / "board.json").read_text())
+    return lock_properties(json.loads((folder / "board.json").read_text()), alignment)
+
+
+def lock_properties(board, alignment):
+    """Validate a saved board lock from disk or a verified M1 recording."""
     locked = np.asarray(board["H"], dtype=float)
     if locked.shape != (3, 3) or not np.isfinite(locked).all() or np.linalg.matrix_rank(locked) != 3:
         raise ValueError("Invalid homography in board.json")

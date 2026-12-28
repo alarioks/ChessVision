@@ -6,6 +6,17 @@ SQUARE_PX = 100  # Side of each square in the warped image.
 BORDER_PX = 50  # Margin on each side of the playing area.
 WARP_SIZE = 900  # 8 * SQUARE_PX + 2 * BORDER_PX
 
+# Step 5.13 comparison settings. Neither visibility check authorizes a move.
+MOTION_THRESHOLD = 3.0
+STILL_DURATION_S = 0.5
+EDGE_THRESHOLD = 8.0
+EDGE_QUIET_THRESHOLD = 3.0
+EDGE_UPDATE_S = 3.0
+CHANGE_K = 4.0
+CHANGE_REGION = "whole"
+MAX_FIT_ERROR = 5.0
+MAX_CHANGED_FRACTION = 0.20
+
 # Physical measurements in millimetres. Geometry uses the eight-square grid.
 BOARD_TOTAL_MM = None  # Outer dimensions of this board have yet to be measured.
 SQUARE_MM = 35
@@ -19,16 +30,17 @@ MARKER_LAYOUT = {0: "a8", 1: "h8", 2: "h1", 3: "a1"}
 CLASSES = ["empty", "P", "N", "B", "R", "Q", "K", "p", "n", "b", "r", "q", "k"]
 
 
-def marker_corners_mm() -> dict[int, np.ndarray]:
+def marker_corners_mm(*, square_mm=SQUARE_MM, marker_mm=MARKER_MM,
+                      gap_mm=MARKER_GAP_MM) -> dict[int, np.ndarray]:
     """Return each upright marker's corners in board millimetres, in OpenCV order."""
     corners = {}
     for marker_id, position in MARKER_LAYOUT.items():
         file, rank = position
         # The bottom-left corner of a1 is the origin. Board y increases upwards.
-        x0 = -MARKER_GAP_MM - MARKER_MM if file == "a" else BOARD_MM + MARKER_GAP_MM
-        y0 = -MARKER_GAP_MM - MARKER_MM if rank == "1" else BOARD_MM + MARKER_GAP_MM
-        x1 = x0 + MARKER_MM
-        y1 = y0 + MARKER_MM
+        x0 = -gap_mm - marker_mm if file == "a" else 8 * square_mm + gap_mm
+        y0 = -gap_mm - marker_mm if rank == "1" else 8 * square_mm + gap_mm
+        x1 = x0 + marker_mm
+        y1 = y0 + marker_mm
 
         corners[marker_id] = np.array(
             [

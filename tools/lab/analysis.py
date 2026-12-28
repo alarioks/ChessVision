@@ -71,12 +71,21 @@ def geometry(markers, locked, alignment):
 
 
 def replay(meta, options, progress):
-    key, tools = meta["id"], options["tools"]
+    key = meta["id"]
     source = library.raw(key)
     alignment = options["alignment"]
     locked = load_lock(source, alignment)
     image_size = library.read(source / "intrinsics.json")["image_size"]
     initial = image_at(key, options["reference"])
+    frames = (image_at(key, i) for i in range(meta["frames"]))
+    return measure(meta, options, progress, initial, locked, image_size, frames)
+
+
+def measure(meta, options, progress, initial, locked, image_size, frames):
+    """Use identical detectors for a local capture and an M1 frame stream."""
+    tools, alignment = options["tools"], options["alignment"]
+    if list(initial.shape[:2][::-1]) != image_size:
+        raise ValueError("Unexpected reference image dimensions.")
     H = geometry(detect_markers(initial), locked, alignment)
     if H is None and ("squares" in tools or "edge" in tools):
         raise ValueError("Reference markers are unclear. Pick a clear frame or use fixed alignment.")
@@ -87,8 +96,10 @@ def replay(meta, options, progress):
     motion = StillnessDetector() if "motion" in tools else None
     fixed_motion = StillnessDetector() if pilot else None
     rows = []
-    for i, stamp in enumerate(meta["times"]):
-        image = image_at(key, i)
+    count = len(meta["times"])
+    for offset, image in enumerate(frames):
+        i = meta.get("first", 0) + offset
+        stamp = meta["times"][offset]
         if list(image.shape[:2][::-1]) != image_size:
             raise ValueError(f"Unexpected dimensions at frame {i + 1}.")
         markers = detect_markers(image)
@@ -112,7 +123,9 @@ def replay(meta, options, progress):
             row.update(peak=peak, pilot_clear=None if fixed.motion is None or peak is None
                        else bool(fixed.still and peak <= pilot.cutoff))
         rows.append(row)
-        progress(f"Analyzing frame {i + 1} of {meta['frames']}", i + 1, meta["frames"])
+        progress(f"Analyzing frame {offset + 1} of {count}", offset + 1, count)
+    if len(rows) != count:
+        raise ValueError("The recording ended early. No analysis was saved.")
     return rows
 
 
@@ -127,6 +140,8 @@ def summarize(rows, review, move=""):
     recovery_pending = False
     for label in review["intervals"]:
         part = [r for r in rows if label["start"] <= r["seconds"] <= label["end"]]
+        if not part:
+            continue
         for row in part:
             row["label"] = label["label"]
             row["affected"] = label["squares"]
@@ -174,6 +189,8 @@ def write_csv(path, rows):
     fields = ["frame", "seconds", "markers", "aligned", "motion", "still", "fit_error",
               "lighting_ok", "candidates", "edge_score", "edge_warning", "edge_clear",
               "peak", "pilot_clear", "label", "affected"]
+    if "seconds" not in rows[0] or "displacement" in rows[0] or "shift" in rows[0]:
+        fields = list(dict.fromkeys(k for row in rows for k in row if k != "scores"))
     names = [square_name(i) for i in range(64)] if any("scores" in r for r in rows) else []
     with path.open("w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=fields + names, lineterminator="\n")
@@ -189,6 +206,9 @@ def write_csv(path, rows):
 def plot(rows):
     """Portable, script-free timelines. Gaps separate unavailable readings."""
     signals = [
+        ("Image centre displacement (px)", [r.get("shift") for r in rows]),
+        ("Shared marker displacement (px)", [r.get("displacement") for r in rows]),
+        ("Visible markers", [r["markers"] if "displacement" in r else None for r in rows]),
         ("Motion", [r.get("motion") for r in rows]),
         ("Flagged squares", [len(r["candidates"]) if "candidates" in r else None for r in rows]),
         ("Lighting error", [r.get("fit_error") for r in rows]),
@@ -197,10 +217,13 @@ def plot(rows):
     ]
     signals = [(name, values) for name, values in signals if any(v is not None for v in values)]
     height = 90 + len(signals) * 156
-    duration = rows[-1]["seconds"] or 1
+    axis = "seconds" if "seconds" in rows[0] else "frame"
+    first = rows[0][axis]
+    duration = rows[-1][axis] - first
+    unit = "s" if axis == "seconds" else "move" if "uci" in rows[0] else "index"
     svg = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 {height}" '
            f'width="960" height="{height}" font-family="sans-serif" fill="#132329">',
-           '<title>Recorded signals over time</title>',
+           '<title>Recorded signals</title>',
            '<rect width="100%" height="100%" fill="white"/>',
            '<text x="28" y="34" font-size="20" font-weight="bold">Recorded signals</text>']
     if not signals:
@@ -219,20 +242,25 @@ def plot(rows):
             if value is None:
                 connected = False
                 continue
-            x, y = 100 + 828 * row["seconds"] / duration, bottom - 90 * value / peak
+            x, y = 100 + 828 * (row[axis] - first) / (duration or 1), bottom - 90 * value / peak
             segments.append(f'{"L" if connected else "M"}{x:.2f},{y:.2f}h0')
             connected = True
         svg.append(f'<path d="{"".join(segments)}" fill="none" stroke="#006f63" '
                    'stroke-linecap="round" stroke-width="2"/>')
-        for tick in range(7):
-            svg.append(f'<text x="{100 + tick * 138}" y="{bottom + 20}" text-anchor="middle" '
-                       f'font-size="13">{duration * tick / 6:.1f} s</text>')
+        ticks = 6 if axis == "seconds" and duration else min(6, int(duration))
+        for tick in range(ticks + 1):
+            step = duration * tick / (ticks or 1)
+            value = f"{first + step:.2f} s" if axis == "seconds" else f"{unit} {first + round(step)}"
+            x = 100 + 828 * (step if axis == "seconds" else round(step)) / (duration or 1)
+            svg.append(f'<text x="{x}" y="{bottom + 20}" text-anchor="middle" '
+                       f'font-size="13">{value}</text>')
     return "\n".join(svg + ["</svg>", ""])
 
 
 def report(result):
     summary, config = result["summary"], result["options"]
-    lines = [f"# {protocols.TESTS[result['test']][0]} experiment", "",
+    title = protocols.TESTS[result["test"]][0] if result["test"] in protocols.TESTS else result["name"]
+    lines = [f"# {title} experiment", "",
              f"Recording `{result['id']}` captured {result['captured_at']}.",
              f"Capture revision `{result['capture_revision']}`. Stopped early — {result['stopped_early']}.",
              f"Planned move — {result['move'] or 'none'}.", "", f"Analyzed {result['analyzed_at']}",
@@ -243,6 +271,10 @@ def report(result):
              f"Empty controls — {', '.join(result['empty'])}.", "",
              f"Of {summary['frames']} frames, {summary['missing_markers']} had missing markers, "
              f"{summary['skipped']} lacked alignment and {summary['reviewed']} had manual labels.", ""]
+    if "fingerprint" in result:
+        lines.extend([f"M1 recording `{result['path']}` · original frame indices "
+                      f"{config['first']}–{config['last']} (zero based).",
+                      f"Inventory SHA-256 `{result['fingerprint']}`.", ""])
     for key, title in (("still", "Still"), ("lighting", "Lighting passed"),
                        ("edge", "Edge warning"), ("pilot", "Pilot passed")):
         hits, count = summary[key]
@@ -283,15 +315,23 @@ def analyze(meta, options, progress):
     key = meta["id"]
     review = library.annotations(key)
     rows = replay(meta, options, progress)
-    result = {"id": key, "name": meta["name"], "test": meta["test"], "move": meta["move"],
+    return save_run(library.folder(key), meta, options, rows, review)
+
+
+def save_run(parent, meta, options, rows, review, *, summary=None, describe=report):
+    result = {"id": meta["id"], "name": meta["name"], "test": meta["test"], "move": meta["move"],
               "captured_at": meta["captured_at"], "capture_revision": meta["revision"],
               "stopped_early": meta["stopped_early"], "exports": sorted(library.EXPORTS),
               "options": options, "revision": protocols.revision(),
               "analyzed_at": datetime.now(timezone.utc).isoformat(),
-              "empty": meta["empty"], "summary": summarize(rows, review, meta["move"]),
-              "rows": rows, "pilot_cutoff": Agreement.cutoff}
+              "empty": meta.get("empty", []), "rows": rows,
+              "summary": summary if summary is not None else summarize(rows, review, meta["move"])}
+    if summary is None:
+        result["pilot_cutoff"] = Agreement.cutoff
+    if "fingerprint" in meta:
+        result.update({field: meta[field] for field in ("path", "fingerprint", "replay")})
     version = library.new_version()
-    destination = library.folder(key) / version
+    destination = parent / version
     temporary = destination.with_name("." + version)
     temporary.mkdir()
     try:
@@ -299,7 +339,7 @@ def analyze(meta, options, progress):
         library.save(temporary / "analysis.json", result)
         write_csv(temporary / "scores.csv", rows)
         (temporary / "plot.svg").write_text(plot(rows))
-        (temporary / "report.md").write_text(report(result))
+        (temporary / "report.md").write_text(describe(result))
         temporary.rename(destination)
     except Exception:
         shutil.rmtree(temporary, ignore_errors=True)

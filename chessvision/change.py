@@ -8,6 +8,7 @@ from typing import NamedTuple
 import cv2
 import numpy as np
 
+from chessvision import config
 from chessvision.config import BORDER_PX, SQUARE_PX, WARP_SIZE
 
 
@@ -19,7 +20,8 @@ class MotionSample(NamedTuple):
 class StillnessDetector:
     """Measure motion, not hand presence or changes to the accepted position."""
 
-    def __init__(self, threshold=3.0, duration_s=0.5, max_gap_s=0.5):
+    def __init__(self, threshold=config.MOTION_THRESHOLD,
+                 duration_s=config.STILL_DURATION_S, max_gap_s=0.5):
         if not 0 < threshold <= 255:
             raise ValueError("Motion threshold must be in (0, 255]")
         if not math.isfinite(duration_s) or duration_s <= 0:
@@ -85,8 +87,9 @@ class EdgeBand:
 
     size = (320, 180)
 
-    def __init__(self, H, clear_frame, *, threshold=8.0, quiet_threshold=3.0,
-                 duration_s=3.0, max_gap_s=0.5):
+    def __init__(self, H, clear_frame, *, threshold=config.EDGE_THRESHOLD,
+                 quiet_threshold=config.EDGE_QUIET_THRESHOLD,
+                 duration_s=config.EDGE_UPDATE_S, max_gap_s=0.5):
         for value in (threshold, quiet_threshold, duration_s, max_gap_s):
             if not math.isfinite(value) or value <= 0:
                 raise ValueError("Edge-band settings must be finite and positive")
@@ -264,10 +267,6 @@ def change_scores(ref: np.ndarray, now_corrected: np.ndarray, region: str) -> np
     return scores
 
 
-# Provisional until the matched recordings in Step 5.11.
-_DEFAULT_K = 4.0
-
-
 def _valid_scores(scores: np.ndarray) -> bool:
     return scores.shape == (64,) and bool(np.isfinite(scores).all() and np.all(scores >= 0))
 
@@ -282,7 +281,7 @@ def _threshold(empty_scores: np.ndarray, k: float) -> float:
     return float(noise + k * spread)
 
 
-def changed_squares(scores: np.ndarray, empty, k: float = _DEFAULT_K) -> list[int]:
+def changed_squares(scores: np.ndarray, empty, k: float = config.CHANGE_K) -> list[int]:
     """Use the empty squares to set the threshold, then check all 64 squares."""
     scores = np.asarray(scores, dtype=float)
     if not _valid_scores(scores):
@@ -291,8 +290,9 @@ def changed_squares(scores: np.ndarray, empty, k: float = _DEFAULT_K) -> list[in
     return np.flatnonzero(scores > threshold).tolist()
 
 
-def lighting_ok(fit_error: float, scores: np.ndarray, empty, *, k: float = _DEFAULT_K,
-                max_fit_error: float = 5.0, max_changed_fraction: float = 0.20) -> bool:
+def lighting_ok(fit_error: float, scores: np.ndarray, empty, *, k: float = config.CHANGE_K,
+                max_fit_error: float = config.MAX_FIT_ERROR,
+                max_changed_fraction: float = config.MAX_CHANGED_FRACTION) -> bool:
     """Trust a fit only if its residual and fraction of flagged empties are small."""
     if not math.isfinite(max_fit_error) or max_fit_error < 0 or not 0 <= max_changed_fraction <= 1:
         raise ValueError("Expected a nonnegative error limit and a fraction between 0 and 1")
@@ -308,7 +308,7 @@ def lighting_ok(fit_error: float, scores: np.ndarray, empty, *, k: float = _DEFA
     return bool(flagged.mean() <= max_changed_fraction)
 
 
-def compare_squares(reference, current, empty, region="whole"):
+def compare_squares(reference, current, empty, region=config.CHANGE_REGION):
     """Return the same corrected measurements in live inspection and replay."""
     from chessvision.config import square_name
 

@@ -171,7 +171,6 @@ export function analysisPage(body, meta) {
           </div>
         </details>
         ${meta.stale ? '<p class="caution">Run analysis again to include your updated review.</p>' : ''}
-        ${!meta.local ? `<a href="#experiment/${meta.id}/publish">Restore to Pi to run analysis</a>` : ''}
         <p class="problem" role="alert" hidden></p>
         <button type="submit" class="primary wide" id="run">${icon('motion')}Run analysis</button>
       </form>
