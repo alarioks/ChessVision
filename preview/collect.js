@@ -130,6 +130,7 @@ function saved(main, data, reload) {
         <h2>${data.published ? 'Verified on M1' : data.complete ? 'Session finished' : 'Session paused'}</h2>
         <p class="help">${assignment(data)} · ${data.frames} photos${data.local ? ' · ' + size(data.bytes) : ''}</p>
         ${data.skipped.length ? '<p class="caution">Missing photos for plies ' + data.skipped.join(', ') + '.</p>' : ''}
+        ${data.local ? '<section id="sync-panel" class="stack"><h3>Move sync check</h3><div id="sync-result"></div></section>' : ''}
         <details><summary>Session details</summary>
         <dl>${[['Game', label(data)], ['Camera', data.position], ['Chess set', data.chess_set],
             ['Undone decisions', data.retakes], ['Session ID', data.id], ['Game ID', data.game_id]].map(([k,v]) =>
@@ -160,6 +161,59 @@ function saved(main, data, reload) {
   }
   let saving = false, transfer = false;
   const button = $('#saved-action'), progress = $('#transfer'), error = $('.session-details .problem');
+
+  if (data.local) {
+    const panel = $('#sync-panel'), report = data.sync;
+    const list = $('#sync-result');
+    if (!data.published && data.processed) {
+      const run = document.createElement('button');
+      run.textContent = report ? 'Run check again' : 'Check recorded moves';
+      panel.append(run);
+      run.onclick = async () => {
+        run.disabled = true;
+        try { await api(endpoint + '/sync', {}); transfer = true; }
+        catch (e) { errorBox(error, e); run.disabled = false; }
+      };
+    }
+    if (report) {
+
+      list.innerHTML = '<p>' + report.rows.length + ' entries checked · ' +
+        report.rows.filter((r,i) => r.issues.length && !report.reviews[i]).length + ' awaiting review</p>';
+      report.rows.forEach((row, i) => {
+        if (!row.issues.length) return;
+        const item = document.createElement('details'), decision = report.reviews[i];
+        item.innerHTML = '<summary>Ply ' + row.ply + ' · ' + esc(row.issues.join(' · ')) +
+          (decision ? ' · ' + esc(decision.choice) : '') + '</summary>';
+        item.ontoggle = () => {
+          if (!item.open) return;
+          const select = $('#frame-choice');
+          if (row.frame === null) {
+            if (!item.querySelector("img")) item.insertAdjacentHTML("beforeend", position(data, data.steps[row.ply]));
+          } else if (select) {
+            select.selectedIndex = frames.findIndex(f => f.frame === row.frame);
+            select.onchange();
+          }
+        };
+        if (decision) item.insertAdjacentHTML('beforeend', '<p>' + esc(decision.note) + '</p>');
+        if (!data.published) {
+          const note = document.createElement('input');
+          note.placeholder = 'Reason for decision'; note.maxLength = 500;
+          note.setAttribute('aria-label', 'Reason for decision');
+          item.append(note);
+          for (const choice of (row.frame === null ? ['exclude'] : ['retain','exclude'])) {
+            const btn = document.createElement('button');
+            btn.textContent = choice === 'retain' ? 'Keep photo' : 'Exclude from dataset';
+            item.append(btn);
+            btn.onclick = async () => {
+              try { await api(endpoint + '/review', {row:i, choice, note:note.value, version:data.sync_version}); reload(); }
+              catch (e) { errorBox(error,e); }
+            };
+          }
+        }
+        list.append(item);
+      });
+    }
+  }
   if (button) button.onclick = async () => {
     if (action !== 'resume' && !confirm(action === 'publish' ?
        'Send this finished session to M1 and verify a fresh DVC restore? The Pi copy will stay here.' :
@@ -178,11 +232,15 @@ function saved(main, data, reload) {
     if (s.job?.id === data.id && s.job.kind === 'guided' && busy(s)) return reload();
     const working = s.job?.id === data.id && s.job.kind.startsWith('session-') && busy(s);
     if (working) transfer = true;
-    if (transfer && !working && !s.disconnected) return reload();
+    if (transfer && !working && !s.disconnected) {
+      if (s.job?.id === data.id && s.job.state === 'failed') {
+        transfer = false; errorBox(error, new Error(s.job.message));
+      } else return reload();
+    }
     progress.hidden = !working;
     progress.textContent = working ? s.job.message : '';
     if (!button) return;
-    const hint = action === 'publish' ? (s.publisher ? 'Saves the original session in DVC. Dataset release and sync checks come later.' : 'Reconnect M1 to publish.') :
+    const hint = action === 'publish' ? (s.publisher ? 'Saves the original session in DVC. Review flagged photos before publishing.' : 'Reconnect M1 to publish.') :
       action === 'remove' ? 'Local photo review ends when you remove the Pi copy.' :
       s.fresh && s.has_board ? '' : 'Show all four markers before resuming.';
     $('#action-hint').textContent = hint;

@@ -8,7 +8,7 @@ import time
 import cv2
 
 from chessvision.board import check_bump, lock
-from tools import record_still
+from tools import check_session, record_still
 from tools.lab import games, library
 from tools.lock_board import capture_frames
 
@@ -204,7 +204,9 @@ class Guided:
                 if last and last["kind"] == "guided" and last["id"] == key:
                     return dict(id=key, job=last.copy())
                 raise FileNotFoundError
-        return games.Session.load(key).describe()
+        session = games.Session.load(key)
+        report = check_session.current(session)
+        return dict(session.describe(), sync=report, sync_version=library.digest(report))
 
     def image(self, key, kind, index, candidate=None):
         folder = library.session(key)

@@ -147,7 +147,7 @@ class Handler(BaseHTTPRequestHandler):
             library.session(key)
             if action == "resume":
                 return self.json(studio.guided.start(body, key), 202)
-            if action in ("publish", "remove"):
+            if action in ("publish", "remove", "sync", "review"):
                 return self.json(studio.submit("session-" + action, key, body), 202)
             return self.json(studio.guided.action(key, action, body))
         if path in ("reference", "capture", "refresh"):

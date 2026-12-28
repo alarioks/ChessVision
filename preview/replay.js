@@ -34,7 +34,7 @@ function controls(data, job) {
           I checked ${data.samples > 1 ? 'all ' + data.samples + ' photos' : 'the photo'}. The pieces match the diagram and the board is visible.</label>
         ${control('accept', 'Accept &amp; continue', true)}${control('retake', 'Retake')}`;
     case 'end':
-      return `<h2>All moves processed</h2><p>Undo if the last position needs a correction. Finish to review the photos and publish.</p>
+      return `<h2>All moves processed</h2><p>Pause and check the recorded moves in Sessions while retakes are still available. Finish closes recording.</p>
         ${control('finish', 'Finish session', true)}`;
     default:
       return `<p id="capture-hint" role="status"></p>${control('capture', icon('camera') + ' Capture position', true)}`;

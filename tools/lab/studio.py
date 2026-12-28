@@ -13,7 +13,7 @@ import time
 
 import cv2
 
-from tools import record_still, storage
+from tools import check_session, record_still, storage
 from tools.lab import analysis, archive, bridge, games, library, protocols, publisher, reanalysis
 from tools.lab.guided import Guided
 
@@ -87,6 +87,11 @@ class Studio:
                 if not self.status()["fresh"]:
                     raise ValueError("The camera is already reconnecting. Wait for the feed to return.")
                 payload = None
+            elif kind in ("session-sync", "session-review"):
+                session = games.Session.load(key)
+                if kind == "session-review":
+                    return check_session.review(session, body)
+                meta, payload = session.meta, session
             elif kind in ("session-publish", "session-remove"):
                 session = games.Session.load(key)
                 meta = session.meta
@@ -95,6 +100,8 @@ class Studio:
                 if kind == "session-remove" and not games.receipt_path(key).is_file():
                     raise ValueError("Verify this session on M1 before removing the Pi copy.")
                 session.check_files()
+                if kind == "session-publish" and not games.receipt_path(key).exists():
+                    check_session.require_review(session)
                 payload = None
             elif kind in ("reference", "capture"):
                 live = self.status()
@@ -171,7 +178,10 @@ class Studio:
 
     def execute(self, kind, meta, payload):
         try:
-            if kind == "replay":
+            if kind == "session-sync":
+                check_session.run(payload, self.progress)
+                self.finish("Sync check saved.")
+            elif kind == "replay":
                 version = reanalysis.run(meta, payload, self.progress, self.stop_replay)
                 archive.invalidate()
                 self.finish("New results saved on M1.", version=version)
