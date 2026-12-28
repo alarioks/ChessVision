@@ -374,3 +374,14 @@ def test_publish_rechecks_journal_and_photo_completeness(rig):
     with pytest.raises(ValueError, match="incomplete"):
         studio.submit("session-publish", key, {"confirm": key})
     assert not games.receipt_path(key).exists()
+
+
+def test_archive_accepts_finished_session_before_label_review(rig, monkeypatch):
+    studio, _ = rig
+    key = start(rig, dict(SETUP, pgn="1. e4 *", lighting="daylight"))
+    take(rig)
+    act(studio, "accept")
+    act(studio, "skip")
+    act(studio, "finish")
+    monkeypatch.setattr(studio, "execute", lambda *args: None)
+    assert studio.submit("session-publish", key, {"confirm": key})["state"] == "running"

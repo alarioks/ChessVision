@@ -242,7 +242,7 @@ function saved(main, data, reload) {
     progress.hidden = !working;
     progress.textContent = working ? s.job.message : '';
     if (!button) return;
-    const hint = action === 'publish' ? (s.publisher ? 'Saves the original session in DVC. Review flagged photos before publishing.' : 'Reconnect M1 to publish.') :
+    const hint = action === 'publish' ? (s.publisher ? 'Archives photos and existing sync results in DVC. Training approval is separate.' : 'Reconnect M1 to publish.') :
       action === 'remove' ? 'Local photo review ends when you remove the Pi copy.' :
       s.fresh && s.has_board ? '' : 'Show all four markers before resuming.';
     $('#action-hint').textContent = hint;

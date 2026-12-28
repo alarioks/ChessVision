@@ -100,8 +100,6 @@ class Studio:
                 if kind == "session-remove" and not games.receipt_path(key).is_file():
                     raise ValueError("Verify this session on M1 before removing the Pi copy.")
                 session.check_files()
-                if kind == "session-publish" and not games.receipt_path(key).exists():
-                    check_session.require_review(session)
                 payload = None
             elif kind in ("reference", "capture"):
                 live = self.status()
