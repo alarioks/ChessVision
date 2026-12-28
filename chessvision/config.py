@@ -6,6 +6,17 @@ SQUARE_PX = 100  # Side of each square in the warped image.
 BORDER_PX = 50  # Margin on each side of the playing area.
 WARP_SIZE = 900  # 8 * SQUARE_PX + 2 * BORDER_PX
 
+# Step 5.13 comparison settings. Neither visibility check authorizes a move.
+MOTION_THRESHOLD = 3.0
+STILL_DURATION_S = 0.5
+EDGE_THRESHOLD = 8.0
+EDGE_QUIET_THRESHOLD = 3.0
+EDGE_UPDATE_S = 3.0
+CHANGE_K = 4.0
+CHANGE_REGION = "whole"
+MAX_FIT_ERROR = 5.0
+MAX_CHANGED_FRACTION = 0.20
+
 # Physical measurements in millimetres. Geometry uses the eight-square grid.
 BOARD_TOTAL_MM = None  # Outer dimensions of this board have yet to be measured.
 SQUARE_MM = 35

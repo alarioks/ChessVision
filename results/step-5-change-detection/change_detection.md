@@ -1,4 +1,4 @@
-# Step 5.11 · Provisional change-detection settings
+# Step 5 · Change-detection settings after fresh validation
 
 | Setting | Provisional decision |
 |---|---|
@@ -42,6 +42,14 @@ demonstrated recovery benefit.
   0.973 ms p95 for the synthetic band-update benchmark. These separate
   measurements do not establish end-to-end timing on 5.9 or 5.10.
 
-Advance to the paper review. Keep the Step 5 readability and recovery
-checks open. Validate any replacement on separate recordings before
-changing production defaults.
+## Decision after Step 5.13
+
+The [21 fresh trials](fresh_readability.md) rule out both checks for automatic
+acceptance. The edge check passed 334 blocked frames. The fixed-position
+check passed zero but rejected every completed move. Keep the settings above
+in [config.py](../../chessvision/config.py) as comparison defaults. Retain
+the band width of 5% of the board span, a quiet threshold of 3, maximum fit
+error of 5 and maximum flagged control fraction of 0.20. These tests left
+the edge reference frozen. Global lighting correction alone is insufficient.
+Use guided Step 6 labels and require separate recognition and tracking tests
+before permitting automatic updates.
