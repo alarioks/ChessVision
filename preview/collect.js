@@ -167,8 +167,8 @@ function saved(main, data, reload) {
     const list = $('#sync-result');
     if (!data.published && data.processed) {
       const run = document.createElement('button');
-      run.textContent = report ? 'Run check again' : 'Check recorded moves';
-      panel.append(run);
+      run.textContent = report ? 'Run sync check again' : 'Run sync check';
+      panel.insertBefore(run, list);
       run.onclick = async () => {
         run.disabled = true;
         try { await api(endpoint + '/sync', {}); transfer = true; }
