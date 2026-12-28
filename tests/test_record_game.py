@@ -4,6 +4,7 @@ import csv
 from http.client import HTTPConnection
 import json
 import threading
+import time
 from unittest.mock import Mock
 from xml.etree import ElementTree
 
@@ -317,6 +318,16 @@ def test_workspace_navigation_and_session_routes(rig):
             assert http(path + "/frame/../0")[0] == 404
             assert http(path + "/pause", studio.job)[0] == 200
             assert json.loads(http(path)[1])["processed"] == 1
+            assert http(path + "/sync", {})[0] == 202
+            deadline = time.monotonic() + 10
+            while studio.job["state"] == "running" and time.monotonic() < deadline:
+                time.sleep(0.02)
+            detail = json.loads(http(path)[1])
+            assert detail["sync"]["rows"][0]["issues"] == ["Verify starting position"]
+            decision = dict(row=0, choice="retain", note="Inspected setup", version=detail["sync_version"])
+            assert http(path + "/review", decision)[0] == 202
+            assert http(path + "/review", decision)[0] == 400
+            assert json.loads(http(path)[1])["sync"]["reviews"]["0"]["choice"] == "retain"
         finally:
             server.shutdown()
             app.join(timeout=3)

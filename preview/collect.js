@@ -235,6 +235,8 @@ function saved(main, data, reload) {
     if (transfer && !working && !s.disconnected) {
       if (s.job?.id === data.id && s.job.state === 'failed') {
         transfer = false; errorBox(error, new Error(s.job.message));
+        const retry = $('#sync-panel > button');
+        if (retry) retry.disabled = false;
       } else return reload();
     }
     progress.hidden = !working;
