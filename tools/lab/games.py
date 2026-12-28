@@ -163,7 +163,7 @@ def receipt_path(key):
 
 
 def summary(meta):
-    item = {k: v for k, v in meta.items() if k not in ("decisions", "withdrawn", "resumes")}
+    item = {k: v for k, v in meta.items() if k not in ("decisions", "withdrawn", "resumes", "relocks")}
     item["archive_id"] = catalog.identity(library.session(meta["id"]))
     item.update(processed=len(meta["decisions"]), frames=sum(len(d["frames"]) for d in meta["decisions"]),
                 skipped=[d["ply"] for d in meta["decisions"] if not d["frames"]],
@@ -200,7 +200,7 @@ class Session:
     """The journal is authoritative. Rebuild the CSV from active decisions after every edit."""
 
     def __init__(self, meta, steps, board):
-        self.meta, self.steps, self.board = meta, steps, board
+        self.meta, self.steps, self.original_board = meta, steps, board
         self.path = library.session(meta["id"])
 
     @classmethod
@@ -232,6 +232,16 @@ class Session:
         if meta["id"] != key or digest != meta["game_id"] or len(steps) != meta["plies"] + 1:
             raise ValueError("The session and PGN disagree. Preserve the files for review.")
         return cls(meta, steps, library.read(path / "board.json"))
+
+    def board_for_frame(self, frame):
+        for entry in reversed(self.meta.get("relocks", [])):
+            if frame >= entry["first_frame"]:
+                return entry["board"]
+        return self.original_board
+
+    @property
+    def board(self):
+        return self.board_for_frame(self.meta.get("next_frame", 0))
 
     @property
     def ply(self):

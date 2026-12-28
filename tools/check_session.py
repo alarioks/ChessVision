@@ -16,19 +16,21 @@ from tools.lab import games, library
 
 
 def signature(session):
-    return library.digest([session.meta["game_id"], session.meta["decisions"], session.board])
+    parts = [session.meta["game_id"], session.meta["decisions"], session.original_board]
+    return library.digest(parts + session.meta.get("relocks", []))
 
 
 def photo(session, frame):
+    board = session.board_for_frame(frame)
     image = cv2.imread(str(games.frame_path(session.path, frame)))
-    if image is None or list(image.shape[:2][::-1]) != session.board["image_size"]:
+    if image is None or list(image.shape[:2][::-1]) != board["image_size"]:
         return None, "Missing photo or incorrect resolution"
-    moved, drift = check_bump(image, session.board)
-    geometry = session.board["geometry"]
-    if (moved or drift is None or session.board["homography_error_warp_px"] > 5
+    moved, drift = check_bump(image, board)
+    geometry = board["geometry"]
+    if (moved or drift is None or board["homography_error_warp_px"] > 5
             or geometry["square_px"] != config.SQUARE_PX or geometry["border_px"] != config.BORDER_PX):
         return None, "Uncertain board geometry"
-    return all_squares(warp(image, session.board["H"])), ""
+    return all_squares(warp(image, board["H"])), ""
 
 
 def differences(before, after, previous, current):

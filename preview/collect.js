@@ -137,7 +137,7 @@ function saved(main, data, reload) {
               `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
         </details>
         ${!data.complete ? `<p>${next <= data.plies ? 'Next · ' + esc(data.steps[next].san) : 'Ready to finish.'}</p>
-          <small>Restore the locked board and camera before resuming.</small>` : ''}
+          <small>If the board or camera moved, clear your hands and show all four markers.</small><button id="resume-relock">Relock board and resume</button>` : ''}
         ${data.published ? `<a href="#archive/${data.archive_id}">Open M1 record ${icon('arrow')}</a>` : ''}
         ${data.local ? `<small id="action-hint"></small><button id="saved-action" class="${action === 'remove' ? '' : 'primary'}">${prompt}</button>` : ''}
         <p role="status" id="transfer" hidden></p><p class="problem" role="alert" hidden></p>
@@ -214,6 +214,12 @@ function saved(main, data, reload) {
       });
     }
   }
+  const relock = $('#resume-relock');
+  if (relock) relock.onclick = async () => {
+    relock.disabled = true;
+    try { await api(endpoint + '/resume-relock', {}); reload(); }
+    catch (e) { errorBox(error, e); relock.disabled = false; }
+  };
   if (button) button.onclick = async () => {
     if (action !== 'resume' && !confirm(action === 'publish' ?
        'Send this finished session to M1 and verify a fresh DVC restore? The Pi copy will stay here.' :

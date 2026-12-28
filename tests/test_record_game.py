@@ -385,3 +385,24 @@ def test_archive_accepts_finished_session_before_label_review(rig, monkeypatch):
     act(studio, "finish")
     monkeypatch.setattr(studio, "execute", lambda *args: None)
     assert studio.submit("session-publish", key, {"confirm": key})["state"] == "running"
+
+
+def test_relock_active_and_paused_keeps_old_frames_and_ply(rig):
+    studio, camera = rig
+    key = start(rig)
+    take(rig)
+    act(studio, "accept")
+    original = games.Session.load(key).board
+    for paused in (False, True):
+        if paused:
+            act(studio, "pause")
+            studio.guided.start({}, key, relock=True)
+        else:
+            act(studio, "relock")
+        kind, prepared = studio.commands.get_nowait()
+        assert (kind, prepared) == ("guided", "relock")
+        studio.guided.begin(camera, prepared)
+        session = games.Session.load(key)
+        assert session.ply == 1 and session.board_for_frame(0) == original
+        assert session.board_for_frame(1) == session.meta["relocks"][-1]["board"]
+        assert studio.job["phase"] == "live"

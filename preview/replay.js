@@ -95,6 +95,7 @@ export function replayPage(main, data, reload) {
       `<p class="caution">Check ${job.suspect.join(', ')}. Ranks 3–6 should be empty. Shadows can also trigger this warning.</p>` :
       '') + controls(data, job) +
       (locking ? '' : `<div class="actions replay-tools">
+        ${job.phase === 'live' ? control('relock', 'Relock board') : ''}
         ${job.ply && ['live','end'].includes(job.phase) ? control('undo', 'Undo') : ''}
         ${job.ply && job.phase === 'live' ? control('skip', 'Skip') : ''}
         ${control('pause', 'Pause')}</div>`) +
@@ -118,7 +119,7 @@ export function replayPage(main, data, reload) {
     const canCapture = s.fresh && s.has_board && s.markers?.length === 4 && s.alignment_error <= 5;
     for (const b of $$('[data-action]', actions)) {
       const action = b.dataset.action;
-      b.disabled = pending || s.disconnected || (action === 'capture' && !canCapture) ||
+      b.disabled = pending || s.disconnected || (['capture','relock'].includes(action) && !canCapture) ||
         (action === 'accept' && (!$('#correct').checked ||
           $$('#frozen img').some(photo => !photo.complete || !photo.naturalWidth)));
     }

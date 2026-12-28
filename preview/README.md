@@ -20,6 +20,8 @@ A clock marks a planned section. You can open its tabs to see which step adds ea
 
 ## Record a guided game
 
+If the board or camera shifts, leave the pieces on their current squares and choose **Relock board** between captures. From a paused session use **Relock board and resume**. Show all four markers and hold still for 30 camera frames. Each accepted photo keeps the alignment used when it was taken.
+
 1. Open [Board setup](http://localhost:8096/#board). Match the physical board to its measurements. The playing area excludes the border. In **Live inspection → Aligned board** check that a1 is at bottom left. Hold the board and camera fixed throughout one session.
 2. Open [Collect → Guided replay](http://localhost:8096/#collect). Start with **train_01** in daylight. Set up the standard starting position. See the [six-game guide](../results/step-6-data/pilot_games.md) for the full order and special moves. Each game already has a lighting assignment and split. A ply is one player's move.
 3. Set the session name, camera position and chess set. Leave **Photos per position** at one for the first check. Two or three photos form a burst with about a second between photos. Keep your hands clear throughout the burst.

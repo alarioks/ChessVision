@@ -145,6 +145,8 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("sessions/") and path.count("/") == 2:
             _, key, action = path.split("/")
             library.session(key)
+            if action == "resume-relock":
+                return self.json(studio.guided.start(body, key, relock=True), 202)
             if action == "resume":
                 return self.json(studio.guided.start(body, key), 202)
             if action in ("publish", "remove", "sync", "review"):

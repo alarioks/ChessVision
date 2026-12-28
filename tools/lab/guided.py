@@ -25,7 +25,7 @@ class Guided:
         return (job is not None and job["kind"] == "guided" and job["state"] == "running"
                 and (key is None or job["id"] == key))
 
-    def start(self, body, key=None):
+    def start(self, body, key=None, *, relock=False):
         """Queue locking on the camera thread. Never let browser labels determine a ply."""
         with self.studio.lock:
             self.studio.idle()
@@ -46,7 +46,7 @@ class Guided:
                 meta = self.session.meta
                 if meta["complete"] or games.receipt_path(key).exists():
                     raise ValueError("A finished session cannot be resumed.")
-                prepared = None
+                prepared = "relock" if relock else None
             self.photos = []
             self.studio.stop_capture.clear()
             self.studio.job = dict(kind="guided", id=key, token=token_hex(8), version=0, state="running",
@@ -59,6 +59,13 @@ class Guided:
         studio = self.studio
         intrinsics = library.read(record_still.PROFILE)
         frames = capture_frames(camera, intrinsics["image_size"])
+        relocking = prepared == "relock"
+        if not prepared or relocking:
+            session = self.session
+            if library.read(session.path / "intrinsics.json") != intrinsics:
+                raise ValueError("Calibration changed. Use the original calibration or start a new session.")
+            if library.digest(session.board["geometry"]) != library.digest(games.measurements()):
+                raise ValueError("Board settings changed. Restore them before resuming.")
         if prepared:
             def observations():
                 for n, frame in enumerate(frames, 1):
@@ -76,18 +83,17 @@ class Guided:
             image = camera.capture()
             self.check_frame(image, board)
         else:
-            session = self.session
-            if library.read(session.path / "intrinsics.json") != intrinsics:
-                raise ValueError("Calibration changed. Use the original calibration or start a new session.")
-            if library.digest(session.board["geometry"]) != library.digest(games.measurements()):
-                raise ValueError("Board settings changed. Restore them before resuming.")
             image = next(frames)
             self.check_frame(image, session.board)
 
         with studio.lock:
             if studio.stop_capture.is_set():
                 raise InterruptedError("Setup cancelled.")
-            if prepared:
+            if relocking:
+                board.update(time=games.now(), geometry=games.measurements())
+                entry = dict(first_frame=session.meta.get("next_frame", 0), board=board)
+                session.commit(relocks=[*session.meta.get("relocks", []), entry])
+            elif prepared:
                 self.session = games.Session.create(prepared, board, intrinsics, camera.settings())
             else:
                 resume = dict(time=games.now(), ply=session.ply, camera=camera.settings())
@@ -154,7 +160,10 @@ class Guided:
                     or body.get("version") != job["version"]):
                 raise ValueError("This session changed in another tab. Check the current position.")
             phase = job["phase"]
-            if action == "pause":
+            if action == "relock" and phase == "live":
+                self.phase("lock", "Relocking the board", done=0, total=30)
+                self.studio.commands.put(("guided", "relock"))
+            elif action == "pause":
                 if phase == "lock":
                     self.studio.stop_capture.set()
                 else:
