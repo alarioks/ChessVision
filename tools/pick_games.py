@@ -24,6 +24,12 @@ PILOT = [
 ]
 
 
+def game_id(moves: Iterable[chess.Move]) -> str:
+    """The same main line has one split even after renaming or annotation."""
+    line = " ".join(move.uci() for move in moves)
+    return hashlib.sha256(line.encode("ascii")).hexdigest()
+
+
 @dataclass
 class Candidate:
     headers: dict[str, str]
@@ -33,9 +39,7 @@ class Candidate:
 
     @property
     def game_id(self) -> str:
-        # Identical replays share an ID even if renamed or annotated differently.
-        line = " ".join(move.uci() for move in self.moves)
-        return hashlib.sha256(line.encode("ascii")).hexdigest()
+        return game_id(self.moves)
 
     def placements(self) -> Iterator[str]:
         """Ignore clocks, turn and rights since the camera only sees placement."""

@@ -14,6 +14,7 @@ from tools.lab import library
 STEP3 = Path("results/step-3-pi-benchmark")
 STEP4 = Path("results/step-4-board-geometry")
 STEP5 = library.RESULTS.parent
+STEP6 = Path("results/step-6-data")
 ARCHIVE_ID = re.compile(r"arc-[0-9a-f]{24}")
 EXTENSIONS = {".md", ".png", ".svg", ".csv", ".json"}
 # Group shared historical reports by the original study. A collection can
@@ -66,6 +67,7 @@ REPORTS = {
     "report-pi": ("Pi inference benchmarks", STEP3),
     "report-board": ("Board geometry and alignment", STEP4),
     "report-change": ("Change detection and readability", STEP5),
+    "report-data": ("Training data and guided replay", STEP6),
 }
 
 
@@ -118,7 +120,11 @@ def describe_path(path):
             return title + " · outputs", "Geometry files", "", [DRIFT, *STILL]
         return title, "Camera drift", "markers", [DRIFT, *STILL]
     if path.parent == Path("data/sessions"):
+        if library.SESSION_ID.fullmatch(name):
+            return "Guided replay · " + name, "Guided replay", "", [STEP6 / "pilot_games.md"]
         return "Board lock · " + name, "Session", "", [STEP4 / "README.md"]
+    if path.parent == Path("data/releases") and name == "lichess-broadcast-2023-q4":
+        return "Lichess broadcasts · Oct–Dec 2023", "PGN source", "", [STEP6 / "pilot_games.md"]
     if path.parent == STEP4:
         return "Projected piece crops", "Geometry files", "", [SETUP]
     return name, "Other", "", []

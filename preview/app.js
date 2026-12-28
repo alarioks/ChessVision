@@ -1,10 +1,12 @@
-import {$, $$, api, busy, cameraPanel, esc, fmt, guide, icon, notify,
+import {$, api, busy, cameraPanel, esc, fmt, guide, icon, notify,
         picker, ready, setupCamera, state} from './ui.js';
 import {capturePage, recordingPage} from './capture.js';
 import {experimentPage} from './review.js';
 import {archivePage} from './archive.js';
 import {catalogPage, recentExperiments} from './catalog.js';
 import {trashedPage} from './manage.js';
+import {boardPage, initNavigation, isPlanned, markSection, plannedPage, reportTabs} from './workspace.js';
+import {collectPage} from './collect.js';
 
 const main = $('#main');
 let page, routing = 0, pending = false, currentView = '';
@@ -95,14 +97,22 @@ async function route() {
     history.replaceState(null, '', '#archive/' + encodeURIComponent(id));
   }
   currentView = location.href;
-  const live = name === 'live';
-  for (const link of $$('nav a')) {
-    if (live === (link.hash === '#live')) link.setAttribute('aria-current', 'page');
-    else link.removeAttribute('aria-current');
-  }
+  markSection(name, id);
+  showStatus(state.live);
   main.innerHTML = '<p role="status">Opening workspace…</p>';
   try {
-    if (name === 'recording') {
+    if (isPlanned(name, id)) {
+      page = plannedPage(main, name, id);
+    } else if (name === 'board') {
+      page = boardPage(main);
+    } else if (name === 'collect') {
+      if (!id && busy(state.live) && state.live.job.kind === 'guided') {
+        return location.replace('#collect/' + state.live.job.id);
+      }
+      const data = await api(id && id !== 'sessions' ? 'sessions/' + encodeURIComponent(id) : 'sessions');
+      if (generation !== routing) return;
+      page = collectPage(main, id, data, route);
+    } else if (name === 'recording') {
       if (isCapture(state.live)) page = recordingPage(main);
       else if (state.live.job?.id === id && state.live.job.state === 'failed') {
         notify(state.live.job.message, true);
@@ -121,15 +131,15 @@ async function route() {
         if (name === 'experiment' && meta && !meta.local) return location.replace('#archive/' + meta.id);
         page = name === 'new' ? capturePage(main, meta) : experimentPage(main, meta, tab, route);
       }
-    } else if (live) {
+    } else if (name === 'live') {
       page = livePage();
     } else {
       const library = await api('experiments?quick=1');
       if (generation !== routing) return;
       const trash = name === 'trash';
       main.innerHTML = (trash ? '<a class="back" href="#experiments">Back to experiments</a><div class="heading"><h1>Trash</h1></div>' :
-        heading('Experiments')) + '<section id="list"></section>';
-      page = catalogPage(library, trash);
+        name === 'reports' ? reportTabs() : heading('Experiments')) + '<section id="list"></section>';
+      page = catalogPage(library, trash, name === 'reports');
     }
     document.title = 'ChessVision · ' + $('h1', main).textContent;
     page.update?.(state.live);
@@ -148,14 +158,16 @@ function showStatus(s) {
   flag.className = s.fresh ? 'connected' : 'offline';
   $('span', flag).textContent = s.fresh ? 'Pi connected' : s.disconnected ? 'Disconnected' : 'Camera paused';
   const banner = $('#return');
+  const guided = ['guided', 'session-publish', 'session-remove'].includes(s.job?.kind);
   banner.hidden = !busy(s) || (s.job.kind === 'capture' && location.hash.startsWith('#recording/')) ||
+    (guided && location.hash === '#collect/' + s.job.id) ||
     (s.job.kind === 'replay' && location.hash === '#archive/' + s.job.id + '/replay') ||
     (s.job.kind !== 'capture' && s.job.kind !== 'replay' && location.hash.startsWith('#experiment/' + s.job.id)) || ['reference','refresh'].includes(s.job.kind);
   if (!banner.hidden) {
-    const link = s.job.kind === 'capture' ? '#recording/' + s.job.id :
+    const link = guided ? '#collect/' + s.job.id : s.job.kind === 'capture' ? '#recording/' + s.job.id :
       s.job.kind === 'replay' ? '#archive/' + s.job.id + '/replay' :
       '#experiment/' + s.job.id + (s.job.kind === 'analyze' ? '/analysis' : '/publish');
-    banner.innerHTML = `<a href="${link}">${esc(s.job.message)} · Return to experiment ${icon('arrow')}</a>`;
+    banner.innerHTML = `<a href="${link}">${esc(s.job.message)} · Return to ${guided ? 'session' : 'experiment'} ${icon('arrow')}</a>`;
   }
 }
 
@@ -167,6 +179,7 @@ async function poll() {
     if (token !== state.token) return;
     if (live.empty_controls) state.controls = live.empty_controls.join(' ');
     const old = state.live.job;
+    if (old?.kind === 'guided' && old.token === live.job?.token && old.version > live.job.version) return;
     state.live = live;
     const job = live.job;
     if (!pending) {
@@ -176,7 +189,11 @@ async function poll() {
     } else if (job && !busy(live) && (state.token === job.token ||
               (old?.token === job.token && old.state === 'running'))) {
       state.token = null;
-      notify(job.message, job.state === 'failed');
+      // The saved session and its receipt are already visible. Avoid hiding
+      // the board or the next move with a redundant success notice.
+      if (job.state === 'failed' || !['guided', 'session-publish', 'session-remove'].includes(job.kind)) {
+        notify(job.message, job.state === 'failed');
+      }
       if (job.kind === 'capture' && location.hash.startsWith('#recording/')) {
         location.replace(job.state === 'failed' ? '#new' : '#experiment/' + job.id + '/review');
       } else if (job.kind === 'replay' && job.state === 'complete' &&
@@ -208,6 +225,7 @@ async function poll() {
   }
 }
 
+initNavigation();
 $('#guide').innerHTML = icon('help') + 'Guide';
 $('#guide').onclick = guide;
 window.addEventListener('hashchange', () => { if (pending) route(); });

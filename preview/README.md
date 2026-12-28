@@ -1,14 +1,50 @@
-# Run a ChessVision experiment
+# ChessVision workspace
 
-**Try one baseline first.** From the project root on your Mac, run
+From the project root on your Mac, run
 
 ```sh
 sh preview/workspace.sh
 ```
 
-Open [ChessVision](http://localhost:8096). Leave the tunnel terminal open. If an existing tunnel is already working, the command reuses it. **Guide** in the top right explains each stage. The Pi can capture and analyze local recordings with M1 offline. Connect M1 for historical results, reanalysis and publication.
+Open [ChessVision](http://localhost:8096). Leave the tunnel terminal open. If an existing tunnel is already working, the command reuses it. The sidebar holds the navigation and **Guide**. On a narrow screen open the menu at the top left. Capture, confirmation and local review work with M1 offline. Connect M1 for historical results, reanalysis and publication.
 
-## First run
+## Find a tool
+
+| Area | What you can do |
+|---|---|
+| Workspace | Inspect the Pi feed under **Live inspection**. Follow a PGN in **Collect**. Use **Experiments** for timed clips, analysis, the M1 catalog and Trash. |
+| Research | Read saved studies in **Reports**. The other pages describe dataset releases, Guild AI training and searches, TensorBoard, comparisons and versioned models. |
+| On the Pi | Verify the current dimensions and alignment under **Board setup**. Game tracking and model deployment have dedicated pages for later stages. |
+
+A clock marks a planned section. You can open its tabs to see which step adds each tool. The URLs are bookmarkable. The same page will gain working controls when its backend is ready.
+
+## Record a guided game
+
+1. Open [Board setup](http://localhost:8096/#board). Match the physical board to its measurements. The playing area excludes the border. In **Live inspection → Aligned board** check that a1 is at bottom left. Hold the board and camera fixed throughout one session.
+2. Open [Collect → Guided replay](http://localhost:8096/#collect). Start with **train_01** in daylight. Set up the standard starting position. See the [six-game guide](../results/step-6-data/pilot_games.md) for the full order and special moves. Each game already has a lighting assignment and split. A ply is one player's move.
+3. Set the session name, camera position and chess set. Leave **Photos per position** at one for the first check. Two or three photos form a burst with about a second between photos. Keep your hands clear throughout the burst.
+4. Confirm setup and choose **Lock board**. The Pi takes 30 observations, saves the calibration and camera settings, and resets the old live reference. Check any highlighted middle-rank warnings. The check compares square centres with other squares of the same colour. It can miss a piece or flag a shadow.
+5. At **Starting position**, choose **Capture position**. This freezes the exact full-resolution JPEG in memory. Inspect it beside the diagram. Open a photo to enlarge it. If a hand, blur or misplaced piece is visible, use **Retake** and correct the position. When every photo is correct, tick the confirmation and choose **Accept & continue**. This saves ply 0.
+6. Play only the displayed move. Read the extra piece instructions for castling, en passant and promotion. Wait for **Still** or capture manually if movement detection stalls. Confirm each position as above. Motion and empty-square checks provide hints. The operator verifies the physical position.
+7. **Undo** (`U`) reopens the previous decision. Arrange the board to match the diagram. The withdrawn photos stay in the history and leave the active CSV. **Skip** (`S`) records a missing photo for a move already played. Subsequent labels retain their original ply numbers. Setup cannot be skipped. **Pause** (`Q`) keeps accepted frames and discards unconfirmed photos. Resume from [Sessions](http://localhost:8096/#collect/sessions) with the same camera, calibration and board placement. Reopening the browser during recording also works.
+8. After the last move use **Finish session**. This closes editing. Browse saved positions with the arrows or photo selector. Check skipped plies, assigned split and storage use. Confirm **Publish to M1** to archive the original session. M1 checks the files after a fresh DVC restore. The Pi keeps a receipt. **Remove Pi copy** is a separate, confirmed action that ends local photo review.
+
+Check the first physical game with the Step 6.5 sync review before collecting the other five. Until then, keep its Pi copy for review. Archiving a recording does not release it as a training dataset.
+
+### Terminal recording
+
+On the Pi, run from the repository root. Use the browser preview through the same tunnel.
+
+```sh
+.venv/bin/python -m tools.record_game --pgn games/train_01.pgn \
+  --session "Daylight 01" --lighting daylight --position Fixed --set "35 mm board"
+```
+
+The command shares the workspace camera. If the service is stopped, running the command on the Pi starts a temporary loopback workspace for the duration of the command. Use `--samples 2` or `--samples 3` for bursts. Resume a paused game with `.venv/bin/python -m tools.record_game --resume <session-id>` using the ID in **Session details**. A different standard-start PGN can be supplied. A renamed pilot keeps its game ID and split. Other games start unassigned.
+
+Each Pi session lives under `data/sessions/<id>/`. The journal in `session.json` tracks the game ID, camera position, lighting, split, chess set, skipped plies, withdrawn decisions and resumes. `game.pgn`, `board.json`, `intrinsics.json` and `camera.json` preserve the score and setup. In `frames.csv`, map `frame` to `frames/{frame:04d}.jpg` and `ply` to the position after the move. The time is UTC. JPEG quality is 95. Bursts repeat the same ply. Undo can leave gaps in the frame numbers. Only active CSV rows are candidates for downstream labels.
+
+## Run a timed experiment
 
 1. Set up any known chess position. Keep the board and camera fixed. Check that **Markers** reads **4 of 4** and **Motion** settles to **Still**. In **Aligned board**, verify that a1 is at bottom left.
 2. Choose **New experiment**, name it `Baseline 01` and select **Baseline**. The test fixes the length at 30 seconds.
@@ -130,4 +166,4 @@ ssh cv-pi 'cd ~/ChessVision && sh preview/live.sh stop'
 ssh cv-m1 'cd ~/ChessVision && sh preview/publisher.sh stop'
 ```
 
-Only one app can own the camera. Finish the separate guided-move capture before starting this workspace. The workspace launcher stops the ordinary preview camera process. To switch back to the ordinary Docker preview, stop the workspace on the Pi, stop any existing ordinary preview with `sh preview/run.sh stop`, then run `sh preview/run.sh`. That launcher starts `tools.preview_camera` itself. The web workspace uses `tools.live_preview` instead.
+Only one app can own the camera. The older Step 5.9 command `tools.guided_moves` still runs separately. Finish that command before starting the workspace. Step 6 **Collect** shares the workspace feed. The workspace launcher stops the ordinary preview camera process. To switch back to the ordinary Docker preview, stop the workspace on the Pi, stop any existing ordinary preview with `sh preview/run.sh stop`, then run `sh preview/run.sh`. That launcher starts `tools.preview_camera` itself. The web workspace uses `tools.live_preview`.

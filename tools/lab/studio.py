@@ -14,7 +14,8 @@ import time
 import cv2
 
 from tools import record_still, storage
-from tools.lab import analysis, archive, bridge, library, protocols, publisher, reanalysis
+from tools.lab import analysis, archive, bridge, games, library, protocols, publisher, reanalysis
+from tools.lab.guided import Guided
 
 
 class Busy(RuntimeError):
@@ -42,6 +43,7 @@ class Studio:
         self.managing = False
         self.live = {"state": "Starting camera"}
         self.pictures = {}
+        self.guided = Guided(self)
 
     def status(self):
         with self.lock:
@@ -84,6 +86,15 @@ class Studio:
             elif kind == "refresh":
                 if not self.status()["fresh"]:
                     raise ValueError("The camera is already reconnecting. Wait for the feed to return.")
+                payload = None
+            elif kind in ("session-publish", "session-remove"):
+                session = games.Session.load(key)
+                meta = session.meta
+                if not meta["complete"] or body.get("confirm") != key:
+                    raise ValueError("Confirm the finished session first.")
+                if kind == "session-remove" and not games.receipt_path(key).is_file():
+                    raise ValueError("Verify this session on M1 before removing the Pi copy.")
+                session.check_files()
                 payload = None
             elif kind in ("reference", "capture"):
                 live = self.status()
@@ -167,6 +178,8 @@ class Studio:
             elif kind == "analyze":
                 version = analysis.analyze(meta, payload, self.progress)
                 self.finish("Analysis saved.", version=version)
+            elif kind in ("session-publish", "session-remove"):
+                self.archive_session(kind, meta)
             else:
                 self.archive(kind, meta)
         except reanalysis.Cancelled:
@@ -174,6 +187,28 @@ class Studio:
         except Exception as exc:
             logging.exception("Experiment job failed")
             self.finish(str(exc) or "Operation failed. Retry from the experiment.", "failed")
+
+    def archive_session(self, kind, meta):
+        key = meta["id"]
+        source = library.session(key)
+        receipt = games.receipt_path(key)
+        self.progress("Checking the guided session", 0, 4)
+        digest = library.digest(storage.inventory(source))
+        if kind == "session-remove":
+            verified = library.read(receipt)
+            if verified.get("raw") != digest or not verified.get("verified_at"):
+                raise ValueError("Session changed since verification. Kept the Pi copy.")
+            shutil.rmtree(source)
+            library.save(receipt, dict(verified, released_at=games.now()))
+            self.finish("Pi copy removed. The verified session is on M1.")
+            return
+        reply = publisher.exchange(dict(op="publish-session", id=key, name=meta["name"], raw=digest),
+                                   self.progress)
+        if reply.get("raw") != digest:
+            raise ValueError("Archive mismatch. Kept the Pi copy.")
+        library.save(receipt, dict(reply, summary=games.summary(meta), verified_at=games.now()))
+        archive.invalidate()
+        self.finish("Guided session verified with a fresh DVC restore on M1.")
 
     def archive(self, kind, meta):
         key, receipt = meta["id"], meta["receipt"]
@@ -270,6 +305,14 @@ class Studio:
                                 self.progress(self.live["state"], 0, 1)
                             refreshing = True
                             break  # Close the old camera before reopening and locking the controls.
+                        if kind == "guided":
+                            try:
+                                self.guided.begin(camera, payload)
+                            except Exception as exc:
+                                logging.exception("Guided setup stopped")
+                                with self.lock:
+                                    self.guided.close(str(exc), "failed")
+                            continue
                         if kind == "capture":
                             try:
                                 self.capture(camera, payload)
@@ -278,7 +321,9 @@ class Studio:
                                 self.finish(str(exc), "failed")
                             continue
                         started = time.monotonic()
-                        status = self.preview(camera.capture(), payload)
+                        frame = camera.capture()
+                        status = self.preview(frame, payload)
+                        self.guided.sample(frame, status)
                         if refreshing:
                             refreshing = False
                             self.finish("Camera reset. Set a new live reference when the board settles.")
@@ -295,8 +340,11 @@ class Studio:
                     self.live = {"state": "Camera unavailable. Close any other camera app. Retrying…"}
                     self.pictures = {}
                     if (self.job and self.job["state"] == "running"
-                            and self.job["kind"] in ("reference", "capture", "refresh")):
+                            and self.job["kind"] in ("reference", "capture", "refresh", "guided")):
                         if not self.commands.empty():
                             self.commands.get_nowait()
-                        self.finish("The camera was disconnected. Check it and try again.", "failed")
+                        if self.guided.active():
+                            self.guided.close("Camera disconnected. Saved sessions can be resumed.", "failed")
+                        else:
+                            self.finish("The camera was disconnected. Check it and try again.", "failed")
                 self.shutdown.wait(3)

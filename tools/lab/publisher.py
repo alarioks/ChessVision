@@ -24,7 +24,7 @@ import time
 from types import SimpleNamespace
 
 from tools import storage
-from tools.lab import bridge, library, recordings
+from tools.lab import bridge, catalog, library, recordings
 
 
 SOCKET = library.STATE / "publisher.sock"
@@ -207,13 +207,15 @@ def receive_reports(key, expected):
 
 def perform(request, send):
     """M1 accepts only server-generated IDs. Never execute browser-supplied commands."""
-    key = library.checked_id(request["id"])
-    path = library.raw(key)
-    record = storage.CATALOG / f"{path}.json"
     operation = request["op"]
-    if operation != "publish":
+    if operation not in ("publish", "publish-session"):
         raise ValueError("Unknown archive operation.")
-    settings = library.display(key)
+    guided = operation == "publish-session"
+    key = request["id"]
+    path = library.session(key) if guided else library.raw(key)
+    record = storage.CATALOG / f"{path}.json"
+    display_id = catalog.identity(path)
+    settings = library.display(display_id)
     if settings.get("trashed"):
         raise ValueError("Restore this experiment from Trash first.")
     name = request.get("name")
@@ -225,21 +227,25 @@ def perform(request, send):
     files = storage.inventory(path)
     if library.digest(files) != request["raw"]:
         raise ValueError("The recording changed during transfer. Neither source was removed.")
-    meta = library.read(path / "experiment.json")
-    if meta["id"] != key:
+    meta = library.read(path / ("session.json" if guided else "experiment.json"))
+    if meta["id"] != key or (guided and meta.get("complete") is not True):
         raise ValueError("Unexpected recording identity.")
     send("Publishing to the M1 DVC store", 2, 4)
     storage.publish(path, record, SimpleNamespace(
         revision=meta["revision"], source="pi", captured_at=meta["captured_at"],
-        status="lab", remote="m1", dry_run=False))
+        status="guided" if guided else "lab", remote="m1", dry_run=False))
     send("Restoring into a fresh cache and checking SHA-256", 3, 4)
     verified = restore_check(path, record)
     if verified != request["raw"]:
         raise ValueError("DVC restore check failed. The Pi copy is unchanged.")
-    send("Verifying the analysis reports", 4, 4)
-    reports = receive_reports(key, request["reports"])
+    if guided:
+        send("Verifying the guided session", 4, 4)
+        reports = None
+    else:
+        send("Verifying the analysis reports", 4, 4)
+        reports = receive_reports(key, request["reports"])
     if name is not None and "name" not in settings:
-        library.change_display(key, {"name": name})
+        library.change_display(display_id, {"name": name})
     return {"raw": verified, "reports": reports, "files": len(files),
             "pointer": str(path) + ".dvc", "dvc": Path(f"{path}.dvc").read_text()}
 

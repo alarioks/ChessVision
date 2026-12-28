@@ -1,0 +1,99 @@
+/* Shared shell. The inspector, experiment pages and recorder share lab.css controls. */
+:root {
+  --rail:clamp(222px,17.7vw,266px);
+  --gutter:clamp(16px,1.7vw,30px);
+  --rule:#ced7df;
+  --canvas:#f2f6fa;
+  --ink:#131c2c;
+  --muted:#495567;
+  --radius:11px;
+  font-size:clamp(16px,1.19vw,18px);
+}
+body:has(.sidebar.opened) { overflow:hidden }
+#workspace { margin-left:var(--rail) }
+.wrap { width:min(1480px,100% - 2 * var(--gutter)) }
+.skip-link { position:fixed; left:1rem; top:-120px; background:white; padding:.5rem; z-index:12 }
+.skip-link:focus { top:1rem }
+.sidebar {
+  position:fixed; inset:0 auto 0 0; z-index:9; width:var(--rail); background:#fff;
+  border-right:1px solid var(--rule); display:flex; flex-direction:column;
+  overflow-y:auto; overscroll-behavior:contain;
+}
+.brand-line { display:flex; align-items:center; padding:1.1rem 1.45rem; gap:.5rem }
+.brand-line .brand { margin:0; gap:.42em; font-size:clamp(22px,1.83vw,27px) }
+.brand-line .brand svg { width:1.83em }
+#sections { flex-direction:column; align-items:stretch; padding:.9rem .78rem 1rem; gap:1.52rem }
+.nav-group { display:grid; gap:.28rem }
+.nav-group h2 {
+  font-size:.74rem; color:var(--muted); text-transform:uppercase; font-weight:690;
+  letter-spacing:.08em; margin:.26rem .66rem .35rem;
+}
+#sections a, .sidebar #guide {
+  padding:.45rem .84rem; border-radius:.45rem; min-height:2.48rem; height:auto;
+  justify-content:flex-start; gap:1rem; font-size:1rem; font-weight:500; color:var(--ink);
+}
+#sections a:hover, .sidebar #guide:hover { background:#eff5f6 }
+#sections a[aria-current] { background:#dff3ee; color:var(--teal); font-weight:680 }
+#sections a[aria-current]::after { display:none }
+#sections .icon,.sidebar #guide .icon { display:block; width:1.33rem; height:1.33rem; stroke-width:1.7 }
+#sections .glyph-clock { width:1.05rem; color:#667488; margin-left:auto }
+.sidebar #guide {
+  margin-top:auto; padding:1rem 1.62rem; border:0; border-radius:0;
+  border-top:1px solid var(--rule); flex:none; width:100%;
+}
+.mast-inner { min-height:60px; gap:.75rem; flex-wrap:nowrap; padding-block:0 }
+#breadcrumb { color:var(--muted); font-size:.95rem; line-height:1.35 }
+#breadcrumb strong { color:var(--ink) }
+#connection { flex:none; color:var(--ink) }
+#connection.offline { color:var(--amber) }
+#connection .dot { width:.73em; height:.73em }
+#open-menu,#close-menu { display:none }
+#scrim { position:fixed; inset:0; z-index:8; background:rgb(12 21 31/.38) }
+#notice { z-index:10 }
+#return a { text-align:left }
+main { padding-top:clamp(22px,1.85vw,29px) }
+h1 { font-size:clamp(30px,2.9vw,44px) }
+h2 { font-size:clamp(21px,1.78vw,26px) }
+.heading:has(+.workspace-tabs) h1 { font-size:clamp(31px,2.9vw,44px) }
+.heading:has(+.workspace-tabs) { margin-bottom:.77rem }
+.workspace-tabs { gap:1.1rem; margin-bottom:clamp(19px,2.35vw,36px); flex-wrap:wrap }
+.workspace-tabs a { padding:.4rem .68rem .72rem; font-weight:500; font-size:1.1rem; color:var(--muted) }
+.workspace-tabs a[aria-current] { color:var(--teal) }
+.roadmap { max-width:55rem; padding:clamp(20px,2.2vw,34px) }
+.roadmap h2 { display:flex; align-items:center; gap:.55rem }
+.roadmap h2 .icon { color:var(--teal); width:1.12em }
+.roadmap>p, .board-settings>p { color:var(--muted); margin-top:.75rem }
+.roadmap dl, .board-settings dl { margin:1.25rem 0; border-top:1px solid var(--rule) }
+.roadmap dl>div { display:grid; grid-template-columns:minmax(9rem,1fr) 2fr; padding:1.14rem 0 }
+.roadmap dd { text-align:left; color:var(--muted) }
+.board-settings dl>div { flex-wrap:wrap; gap:.5rem }
+.board-settings dd { text-align:left }
+@media(max-height:800px) {
+  #sections { gap:.88rem; padding-top:.38rem }
+  .nav-group { gap:.15rem }
+  #sections a { min-height:2.2rem; padding-block:.34rem }
+  .brand-line { padding-block:.8rem }
+  .sidebar #guide { padding-block:.7rem }
+}
+@media(max-width:1100px) {
+  #workspace { margin-left:0 }
+  #open-menu, #close-menu { display:inline-flex }
+  .sidebar { width:min(310px,90vw); visibility:hidden; transform:translateX(-101%) }
+  .sidebar.opened { visibility:visible; transform:translateX(0) }
+  .brand-line { justify-content:space-between }
+  #sections a { min-height:44px }
+}
+@media(max-width:880px) {
+  .wrap { width:min(740px,100% - 2 * var(--gutter)) }
+  .mast-inner { min-height:54px }
+  .workspace-tabs { justify-content:flex-start; gap:.28rem .7rem }
+  .workspace-tabs a { font-size:1rem; padding-inline:.28rem }
+}
+@media(max-width:610px) {
+  #breadcrumb span { display:none }
+  .mast-inner { gap:.45rem }
+  #connection { font-size:.81rem }
+  .roadmap dl>div { grid-template-columns:1fr; gap:.3rem; padding-block:.9rem }
+  .workspace-tabs { gap:.12rem .6rem }
+  .workspace-tabs a { font-size:.95rem }
+}

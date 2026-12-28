@@ -82,7 +82,9 @@ def test_browsing_is_metadata_only_and_works_without_a_checkout(experiment, conn
     monkeypatch.setattr(Path, "read_bytes", record_read)
     listing = archive.listing()
     assert listing["m1"]["online"] and len(listing["items"]) == 1
-    assert len(listing["reports"]) == 3
+    assert {r["id"] for r in listing["reports"]} == {
+        "report-pi", "report-board", "report-change", "report-data"
+    }
     entry = listing["items"][0]
     assert entry["id"] == experiment.key and entry["frames"] == 4
     assert "reports" not in entry and "frame_000000" not in archive.INDEX.read_text()

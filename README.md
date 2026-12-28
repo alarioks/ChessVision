@@ -48,7 +48,7 @@ From the project root on the computer with the browser, run
 sh preview/workspace.sh
 ```
 
-Open [ChessVision](http://localhost:8096) and choose **Guide**. The [experiment walkthrough](preview/README.md) covers the seven guided tests, custom captures, interpreting results and starting each service independently.
+Open [ChessVision](http://localhost:8096) and choose **Guide**. [Collect](http://localhost:8096/#collect) pairs a physical replay with a PGN. The operator checks the captured photo against the intended board before accepting it. [Experiments](http://localhost:8096/#experiments) holds timed recordings, review and reanalysis. [Reports](http://localhost:8096/#reports) opens study results on demand. The [workspace guide](preview/README.md) covers recording, publication, service setup and the research workflow.
 
 ```mermaid
 flowchart LR

@@ -17,6 +17,7 @@ from tools.storage import target
 RESULTS = Path("results/step-5-change-detection/experiments")
 STATE = Path(".storage/experiments")
 RUN_ID = re.compile(r"lab-\d{8}-\d{6}-[0-9a-f]{8}")
+SESSION_ID = re.compile(r"game-\d{8}-\d{6}-[0-9a-f]{8}")
 VERSION = re.compile(r"analysis-\d{8}-\d{6}-\d{6}")
 DISPLAY_ID = re.compile(r"(?:lab-\d{8}-\d{6}-[0-9a-f]{8}|arc-[0-9a-f]{24})")
 EXPORTS = {"analysis.json", "scores.csv", "report.md", "review.json", "plot.svg"}
@@ -30,6 +31,12 @@ def checked_id(value):
 
 def raw(key):
     return target(f"data/experiments/{checked_id(key)}")
+
+
+def session(key):
+    if not isinstance(key, str) or not SESSION_ID.fullmatch(key):
+        raise ValueError("Invalid guided session ID.")
+    return target(f"data/sessions/{key}")
 
 
 def folder(key):

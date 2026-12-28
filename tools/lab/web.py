@@ -11,13 +11,15 @@ import threading
 from urllib.parse import parse_qs, urlsplit
 
 from chessvision.squares import warp
-from tools.lab import analysis, archive, bridge, catalog, library, protocols
+from tools.lab import analysis, archive, bridge, catalog, games, library, protocols
 from tools.lab.studio import Busy, jpeg
 from tools.plot_motion import load_lock
 
 
 WEB = Path(__file__).resolve().parents[2] / "preview"
 ASSETS = {"": "live.html", "lab.css": "lab.css", "app.js": "app.js",
+          "workspace.css": "workspace.css", "workspace.js": "workspace.js",
+          "collect.css": "collect.css", "collect.js": "collect.js", "replay.js": "replay.js",
           "ui.js": "ui.js", "review.js": "review.js", "capture.js": "capture.js",
           "player.js": "player.js", "results.js": "results.js", "archive.js": "archive.js",
           "catalog.js": "catalog.js", "manage.js": "manage.js"}
@@ -60,7 +62,10 @@ class Handler(BaseHTTPRequestHandler):
         if path == "status":
             return self.json(studio.status())
         if path == "options":
-            return self.json(dict(tests=protocols.TESTS, tools=protocols.TOOLS, labels=protocols.LABELS))
+            return self.json(dict(tests=protocols.TESTS, tools=protocols.TOOLS,
+                                  labels=protocols.LABELS, board=games.measurements()))
+        if path == "sessions":
+            return self.json(games.listing())
         if path in ("camera.jpg", "board.jpg"):
             with studio.lock:
                 data = studio.pictures.get(path[:-4])
@@ -72,6 +77,16 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(archive.listing(force=params.get("refresh") == ["1"],
                                              quick=params.get("quick") == ["1"]))
         parts = path.split("/")
+        if parts[0] == "sessions" and len(parts) >= 2:
+            key = parts[1]
+            if len(parts) == 2:
+                return self.json(studio.guided.detail(key))
+            if (len(parts) == 4 and parts[2] in ("frame", "board", "candidate")
+                    and re.fullmatch(r"[0-9]{1,6}", parts[3])):
+                ticket = params.get("ticket", [""])[0]
+                data = studio.guided.image(key, parts[2], int(parts[3]), ticket)
+                return self.send(data, TYPES[".svg"] if parts[2] == "board" else "image/jpeg")
+            raise FileNotFoundError
         if len(parts) >= 2 and parts[0] == "archive":
             key = catalog.checked(parts[1])
             if len(parts) == 2:
@@ -125,6 +140,16 @@ class Handler(BaseHTTPRequestHandler):
         if not isinstance(body, dict):
             raise ValueError("Expected an object.")
         studio = self.server.studio
+        if path == "sessions":
+            return self.json(studio.guided.start(body), 202)
+        if path.startswith("sessions/") and path.count("/") == 2:
+            _, key, action = path.split("/")
+            library.session(key)
+            if action == "resume":
+                return self.json(studio.guided.start(body, key), 202)
+            if action in ("publish", "remove"):
+                return self.json(studio.submit("session-" + action, key, body), 202)
+            return self.json(studio.guided.action(key, action, body))
         if path in ("reference", "capture", "refresh"):
             return self.json(studio.submit(path, body=body), 202)
         if path.startswith("archive/") and path.count("/") == 2:
