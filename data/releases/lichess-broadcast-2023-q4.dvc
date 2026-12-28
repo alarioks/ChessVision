@@ -1,0 +1,6 @@
+outs:
+- md5: 1084a1865e4d5e52ebc3b07b509e00be.dir
+  size: 39849886
+  nfiles: 3
+  hash: md5
+  path: lichess-broadcast-2023-q4

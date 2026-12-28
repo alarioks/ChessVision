@@ -1,0 +1,22 @@
+{
+  "capture_revision": "unknown",
+  "captured_at": "unknown",
+  "files": {
+    "lichess_db_broadcast_2023-10.pgn.zip": [
+      13785123,
+      "59554fe80a169065d2d773a5d52125569e7fb914328eeb4415200cf81a345684"
+    ],
+    "lichess_db_broadcast_2023-11.pgn.zip": [
+      10923326,
+      "fc421b092834c36ff9127abceaab9b6c686a3fb9658acde65211e8ea1dd7d80e"
+    ],
+    "lichess_db_broadcast_2023-12.pgn.zip": [
+      15141437,
+      "5b1230329df06331f81b30983a3b7389da087d06fa0159b97e9f0423075e1e1b"
+    ]
+  },
+  "path": "data/releases/lichess-broadcast-2023-q4",
+  "settings": [],
+  "source": "m1",
+  "status": "reference"
+}
