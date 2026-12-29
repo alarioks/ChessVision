@@ -1,0 +1,17 @@
+{
+  "release": "data/releases/physical-pilot-v1",
+  "task": "occupancy",
+  "model": "mobilenet_v3_small",
+  "pretrained": true,
+  "crop_method": "box3d",
+  "size": [96, 128],
+  "augment": false,
+  "train_limit": 512,
+  "val_limit": 128,
+  "epochs": 1,
+  "batch_size": 16,
+  "lr": 0.0003,
+  "weight_decay": 0.01,
+  "seed": 7,
+  "num_threads": 4
+}

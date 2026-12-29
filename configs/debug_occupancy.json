@@ -1,0 +1,17 @@
+{
+  "release": "data/releases/physical-pilot-v1",
+  "task": "occupancy",
+  "model": "debug_cnn",
+  "pretrained": false,
+  "crop_method": "box3d",
+  "size": [96, 128],
+  "augment": false,
+  "train_limit": 64,
+  "val_limit": 64,
+  "epochs": 25,
+  "batch_size": 16,
+  "lr": 0.003,
+  "weight_decay": 0,
+  "seed": 7,
+  "num_threads": 4
+}
