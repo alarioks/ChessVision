@@ -118,7 +118,8 @@ export function releasesPage(main) {
     el('sources').innerHTML = catalog.synthetic.map(id =>
       '<label class="choice"><input type="checkbox" value="' + esc(id) + '">' + esc(id) + '</label>').join('') ||
       '<p>No synthetic source registered yet.</p>';
-    el('existing').innerHTML = catalog.releases.map(id => '<li>' + esc(id) + '</li>').join('');
+    el('existing').innerHTML = catalog.releases.map(id => '<li><a href="#compare/release:' +
+      encodeURIComponent(id) + '">' + esc(id) + '</a></li>').join('');
     el('parent').innerHTML = '<option value="">None</option>' + catalog.releases.map(id =>
       '<option value="' + esc(id) + '">' + esc(id) + '</option>').join('');
     const reset = () => { draft = null; el('draft').textContent = 'Run checks for this selection.'; };

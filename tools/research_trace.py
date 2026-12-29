@@ -52,8 +52,10 @@ def read(key):
     return record
 
 
-def _text(value, name, limit=500):
-    if not isinstance(value, str) or not 1 <= len(value.strip()) <= limit or not value.isprintable():
+def _text(value, name, limit=500, *, multiline=False):
+    printable = isinstance(value, str) and (value.isprintable() or multiline and all(
+        character.isprintable() or character in "\n\t" for character in value))
+    if not printable or not 1 <= len(value.strip()) <= limit:
         raise ValueError("Invalid " + name)
     return value.strip()
 
@@ -135,14 +137,14 @@ def register_run(experiment_id, release, command, *, launcher, seed, config,
     weights = None
     if starting_weights:
         path = Path(starting_weights)
-        if (path.is_absolute() or ".." in path.parts or path.parts[0] not in ("runs", "data") or
+        if (path.is_absolute() or ".." in path.parts or not path.parts or path.parts[0] not in ("runs", "data") or
                 not path.is_file() or path.is_symlink()):
             raise ValueError("Missing starting weights")
         weights = dict(path=starting_weights, sha256=file_hash(path))
     outputs = []
     for name in output_paths or []:
         path = Path(name)
-        if (path.is_absolute() or ".." in path.parts or path.parts[0] not in ("runs", "results") or
+        if (path.is_absolute() or ".." in path.parts or not path.parts or path.parts[0] not in ("runs", "results") or
                 not path.is_file() or path.is_symlink()):
             raise ValueError("Missing run output")
         outputs.append(dict(path=name, sha256=file_hash(path)))
@@ -157,7 +159,7 @@ def register_run(experiment_id, release, command, *, launcher, seed, config,
 
 
 def register_evaluation(run_id, matrix, sample_ids, *, label_names, board_score=None,
-                        selection_set="val", parent=None):
+                        selection_set="val", parent=None, checkpoint=None):
     if (read(run_id)["kind"] != "training" or not isinstance(sample_ids, list) or not sample_ids or
             any(not isinstance(value, str) or not value for value in sample_ids)):
         raise ValueError("Expected a run and sample IDs")
@@ -167,14 +169,60 @@ def register_evaluation(run_id, matrix, sample_ids, *, label_names, board_score=
     if counts.shape != (len(label_names), len(label_names)) or counts.dtype.kind not in "iu" or np.any(counts < 0):
         raise ValueError("Invalid confusion matrix")
     score = balanced_accuracy(counts)
+    weights = None
+    if checkpoint is not None:
+        path = Path(checkpoint)
+        if (path.is_absolute() or ".." in path.parts or not path.parts or path.parts[0] not in ("runs", "data") or
+                not path.is_file() or path.is_symlink()):
+            raise ValueError("Missing frozen checkpoint")
+        weights = dict(path=checkpoint, sha256=file_hash(path))
     fields = dict(run_id=run_id, release=read(run_id)["fields"]["release"],
                   selection_set=selection_set, sample_count=len(sample_ids), sample_ids=sample_ids,
                   sample_ids_sha256=digest(sample_ids),
+                  checkpoint=weights,
                   labels=label_names, confusion=counts.tolist(), recall=recall_per_class(counts).tolist(),
                   balanced_accuracy=score, board_accuracy=board_score)
     # JSON does not accept NaN: represent an absent-class recall explicitly.
-    fields["recall"] = [None if np.isnan(x) else x for x in fields["recall"]]
+    fields["recall"] = [None if np.isnan(x) else float(x) for x in fields["recall"]]
     return create("evaluation", fields, links=[run_id], parent=parent)
+
+
+def register_sweep(experiment_id, trial_ids, *, search_space, budget, status="complete"):
+    if read(experiment_id)["kind"] != "experiment":
+        raise ValueError("Expected an experiment ID")
+    trials = _id_list(trial_ids)
+    if any(read(key)["kind"] != "training" for key in trials) or not isinstance(search_space, dict):
+        raise ValueError("Expected run IDs and a search space")
+    return create("sweep", dict(experiment_id=experiment_id, trials=trials,
+                                search_space=search_space, budget=_text(budget, "budget")),
+                  links=[experiment_id, *trials], status=status)
+
+
+def register_model(run_id, checkpoint, *, evaluation_ids, class_order, parent=None):
+    if read(run_id)["kind"] != "training":
+        raise ValueError("Expected a training run")
+    evaluations = _id_list(evaluation_ids)
+    if any(read(key)["kind"] != "evaluation" for key in evaluations):
+        raise ValueError("Expected evaluation IDs")
+    path = Path(checkpoint)
+    if (path.is_absolute() or ".." in path.parts or not path.parts or path.parts[0] not in ("runs", "data") or
+            not path.is_file() or path.is_symlink() or not isinstance(class_order, list) or not class_order):
+        raise ValueError("Missing model checkpoint or class order")
+    fields = dict(run_id=run_id, checkpoint=dict(path=checkpoint, sha256=file_hash(path)),
+                  evaluations=evaluations, class_order=class_order)
+    return create("model", fields, links=[run_id, *evaluations], parent=parent)
+
+
+def register_deployment(model_id, *, bundle, device, verification_id, parent=None):
+    if read(model_id)["kind"] != "model" or not isinstance(verification_id, str):
+        raise ValueError("Expected a model and verification ID")
+    path = Path(bundle)
+    if (path.is_absolute() or ".." in path.parts or not path.parts or path.parts[0] not in ("runs", "data") or
+            not path.is_file() or path.is_symlink()):
+        raise ValueError("Missing deployment bundle")
+    fields = dict(model_id=model_id, bundle=dict(path=bundle, sha256=file_hash(path)),
+                  device=_text(device, "device"), verification_id=verification_id)
+    return create("deployment", fields, links=[model_id], parent=parent)
 
 
 def report(evaluation_ids, conclusion, *, parent=None):
@@ -184,7 +232,7 @@ def report(evaluation_ids, conclusion, *, parent=None):
     evaluations = [read(key) for key in ids]
     if any(item["kind"] != "evaluation" for item in evaluations):
         raise ValueError("Reports require evaluation IDs")
-    conclusion = _text(conclusion, "operator conclusion", 2000)
+    conclusion = _text(conclusion, "operator conclusion", 2000, multiline=True)
     sources = [{"id": r["id"], "sha256": file_hash(path_for(r["id"]))} for r in evaluations]
     if parent:
         previous = read(parent)
@@ -276,9 +324,14 @@ def reproduce(key):
     if item["kind"] == "evaluation":
         fields = item["fields"]
         missing = [] if digest(fields["sample_ids"]) == fields["sample_ids_sha256"] else ["Sample IDs changed"]
-        return dict(id=key, mode="recompute_saved_confusion", missing=missing,
+        weights = fields.get("checkpoint")
+        if weights and (not Path(weights["path"]).is_file() or file_hash(Path(weights["path"])) != weights["sha256"]):
+            missing.append("Frozen checkpoint " + weights["path"])
+        if weights and not Path("tools/evaluate.py").is_file():
+            missing.append("Step 8 frozen-weight evaluator")
+        return dict(id=key, mode="reevaluate_frozen_weights" if weights else "recompute_saved_confusion", missing=missing,
                     source_ids=item["links"], metrics=fields["balanced_accuracy"],
-                    note="Frozen-weight inference requires a Step 8 checkpoint and evaluator")
+                    checkpoint=weights)
     if item["kind"] != "training":
         return dict(id=key, mode="record_only", missing=["No executable recipe for this record"])
     fields = item["fields"]
@@ -348,9 +401,12 @@ def run(request):
         if source["kind"] != "evaluation" or reproduce(source["id"])["missing"]:
             raise ValueError("Evaluation inputs are missing or changed")
         value = source["fields"]
+        if value.get("checkpoint"):
+            raise ValueError("Frozen-weight inference must run through the Step 8 evaluator")
         return register_evaluation(value["run_id"], value["confusion"], value["sample_ids"],
                                    label_names=value["labels"], board_score=value["board_accuracy"],
-                                   selection_set=value["selection_set"], parent=source["id"])
+                                   selection_set=value["selection_set"], parent=source["id"],
+                                   checkpoint=value.get("checkpoint", {}).get("path") if value.get("checkpoint") else None)
     raise ValueError("Unknown research record action")
 
 

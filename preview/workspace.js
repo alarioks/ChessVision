@@ -153,7 +153,8 @@ export function tabs(title, entries, selected) {
 }
 
 export const reportTabs = (create = false) => tabs('Reports',
-  [['reports', 'Study reports'], ['reports/create', 'Generate report']], create ? 'reports/create' : 'reports');
+  [['reports', 'Study reports'], ['reports/create', 'Generate report'], ['compare', 'Research lineage']],
+  create ? 'reports/create' : 'reports');
 
 export const isPlanned = (name, id) => Object.hasOwn(planned, name) && (name !== 'reports' || id === 'create');
 

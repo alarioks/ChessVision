@@ -37,6 +37,53 @@ def test_known_research_chain_regenerates_report_and_detects_missing_input(tmp_p
     assert "Dataset release hashes pilot" in trace.reproduce(run["id"])["missing"]
 
 
+def test_frozen_weight_evaluation_is_not_a_training_rerun(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(trace, "ROOT", tmp_path / "trace")
+    monkeypatch.setattr(trace, "revision", lambda: "a" * 40)
+    folder = tmp_path / "data/releases/pilot"
+    folder.mkdir(parents=True)
+    (tmp_path / "data/releases/pilot.dvc").write_text("pointer\n")
+    (folder / "manifest.csv").write_text("id\na\n")
+    (folder / "split.json").write_text('{"val":["a"]}')
+    (folder / "release.json").write_text("{}")
+    exp = trace.experiment(dict(hypothesis="A", baseline="B", changed_variable="C",
+                                budget="D", selection_metric="E"))
+    run = trace.register_run(exp["id"], "pilot", ["python", "-m", "tools.train"],
+                             launcher="standalone", seed=1, config={})
+    (tmp_path / "runs").mkdir()
+    (tmp_path / "runs/model.pt").write_bytes(b"frozen")
+    evaluation = trace.register_evaluation(run["id"], [[1, 0], [0, 1]], ["a"],
+                                           label_names=["empty", "occupied"], checkpoint="runs/model.pt")
+    assert trace.reproduce(run["id"])["mode"] == "retrain"
+    plan = trace.reproduce(evaluation["id"])
+    assert plan["mode"] == "reevaluate_frozen_weights"
+    assert "Step 8 frozen-weight evaluator" in plan["missing"]
+    with pytest.raises(ValueError):
+        trace.run({"action": "rerun-evaluation", "id": evaluation["id"]})
+    assert "Step 8 trainer" in trace.reproduce(run["id"])["missing"]
+    model = trace.register_model(run["id"], "runs/model.pt", evaluation_ids=[evaluation["id"]],
+                                 class_order=["empty", "occupied"])
+    (tmp_path / "runs/bundle.zip").write_bytes(b"bundle")
+    deployed = trace.register_deployment(model["id"], bundle="runs/bundle.zip",
+                                          device="Pi 5", verification_id="test-parity-1")
+    sweep = trace.register_sweep(exp["id"], [run["id"]], search_space={"crop": [96, 128]},
+                                  budget="one trial")
+    model_entry = next(r for r in trace.catalog()["records"] if r["id"] == model["id"])
+    assert deployed["id"] in model_entry["backlinks"]
+    assert sweep["kind"] == "sweep" and deployed["kind"] == "deployment"
+
+
+def test_catalog_names_missing_recording_link(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(trace, "ROOT", tmp_path / "trace")
+    monkeypatch.setattr(trace, "revision", lambda: "a" * 40)
+    key = "game-20261229-010101-aaaaaaaa"
+    record = trace.experiment(dict(hypothesis="A", baseline="B", changed_variable="C",
+                                   budget="D", selection_metric="E", recording_ids=[key]))
+    assert trace.catalog()["records"][0]["missing_links"] == [key]
+
+
 def test_invalid_record_and_command_rejected(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(trace, "ROOT", tmp_path / "trace")

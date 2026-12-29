@@ -28,7 +28,8 @@ export function tracePage(main, section, selectedId) {
     return '<a href="' + url + '">' + esc(id) + '</a>';
   }
   function list() {
-    const filtered = section === 'models' ? records.filter(r => ['model','deployment'].includes(r.kind)) : records;
+    const filtered = selectedId?.startsWith('release:') ? records.filter(r => r.links.includes(selectedId)) :
+      section === 'models' ? records.filter(r => ['model','deployment'].includes(r.kind)) : records;
     el('list').innerHTML = filtered.map(r => '<p><a href="#compare/' + esc(r.id) + '"><strong>' +
       esc(r.id) + '</strong></a> · ' + esc(r.kind) + ' · ' + esc(r.status) +
       (r.missing_links.length ? ' · missing links ' + r.missing_links.length : '') + '</p>').join('') ||
@@ -108,7 +109,10 @@ export function tracePage(main, section, selectedId) {
       records = response.records;
       el('status').textContent = 'M1 connected · ' + records.length + ' traceable records';
       list();
-      if (selectedId) await detail(selectedId);
+      if (selectedId?.startsWith('release:')) {
+        el('detail').innerHTML = '<h2>' + esc(selectedId.slice(8)) + '</h2>' +
+          '<p>Linked records are listed on the left.</p><a href="#datasets/releases">Back to dataset releases</a>';
+      } else if (selectedId) await detail(selectedId);
       else showForm();
     } catch(error) {if (alive) el('status').textContent = 'M1 catalog unavailable · ' + error.message;}
   }
