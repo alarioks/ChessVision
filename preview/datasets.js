@@ -143,11 +143,15 @@ export function releasesPage(main) {
       '<p>Release metadata estimate ' + Math.ceil(result.storage_bytes / 1024) + ' KiB</p>' +
       '<p>' + result.pilot_gaps.map(esc).join(' · ') +
       '</p><p>' + (result.changes ? 'Parent changes · added ' + result.changes.added.length +
-        ' · removed ' + result.changes.removed.length + ' · revised ' + result.changes.revised.length :
+        ' · removed ' + result.changes.removed.length + ' · revised ' + result.changes.revised.length +
+        ' · corrected labels ' + result.changes.corrected_labels.length :
         'First release') +
-      '</p><details><summary>Class counts and pinned sources</summary><pre></pre></details>' +
+      '</p><details><summary>Source and class counts, pinned sources</summary><pre></pre></details>' +
+      '<details><summary>Split membership IDs</summary><pre class="release-membership"></pre></details>' +
       '<button class="primary" id="release-freeze">Freeze in M1 DVC</button>';
-    box.querySelector('pre').textContent = JSON.stringify({classes: result.classes, sources: result.sources}, null, 2);
+    box.querySelector('pre').textContent = JSON.stringify({source_counts: result.source_counts,
+      classes: result.classes, sources: result.sources}, null, 2);
+    box.querySelector('.release-membership').textContent = JSON.stringify(result.split_membership, null, 2);
     el('freeze').onclick = () => run(async () => {
       const name = el('name').value.trim();
       if (!confirm('Freeze release ' + name + ' with these source versions and splits?')) return;

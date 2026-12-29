@@ -1,12 +1,10 @@
 """Bounded M1 research controls exposed through the private publisher bridge."""
 import json
 from datetime import datetime, timezone
-import os
 from pathlib import Path
 import re
 import shutil
 import subprocess
-from secrets import token_hex
 
 ROOT = Path('.storage/research')
 ENV = Path('.storage/research-venv')
@@ -67,20 +65,9 @@ def run(request):
     seed, scale = request.get('seed'), request.get('scale')
     if any(type(value) is not int or not 0 <= value <= 100 for value in (seed, scale)):
         raise ValueError('Seed and scale must be integers from 0 to 100')
-    if len(list((ROOT/'jobs').glob('research-*.json'))) >= 100:
-        raise ValueError('Research job limit reached')
-    health()
-    key = 'research-' + token_hex(8)
-    (ROOT/'jobs').mkdir(parents=True, exist_ok=True)
-    GUILD_HOME.mkdir(parents=True, exist_ok=True)
-    cmd = ['systemd-run', '--user', '--collect', '--unit=chessvision-' + key,
-           '--working-directory=' + str(PROJECT.resolve()),
-           '--setenv=GUILD_HOME=' + str(GUILD_HOME.resolve()),
-           str((ENV/'bin/guild').resolve()), 'run', 'infrastructure:smoke',
-           'seed=' + str(seed), 'scale=' + str(scale), '-y', '--no-gpus']
-    subprocess.run(cmd, check=True, capture_output=True, text=True, timeout=20)
     release = request.get('release')
     sampling = request.get('sampling')
+    stage_order = request.get('stage_order')
     if release is not None:
         if not isinstance(release, str) or not re.fullmatch(r'[a-z0-9][a-z0-9_-]{0,79}', release):
             raise ValueError('Invalid dataset release ID')
@@ -89,10 +76,36 @@ def run(request):
     if sampling is not None and (not isinstance(sampling, dict) or set(sampling) != {'train_real','train_synthetic'} or
                                  any(type(v) not in (int,float) or not 0 <= v <= 1 for v in sampling.values())):
         raise ValueError('Invalid sampling weights')
-    data = dict(id=key, operation='smoke', seed=seed, scale=scale,
-                dataset_release=release, sampling=sampling)
+    if stage_order is not None and (not isinstance(stage_order, list) or not stage_order or
+                                   any(type(stage) is not str or stage not in ('real', 'synthetic') for stage in stage_order) or
+                                   len(stage_order) != len(set(stage_order))):
+        raise ValueError('Invalid training stage order')
+    key = request.get('id')
+    if not isinstance(key, str) or not JOB.fullmatch(key):
+        raise ValueError('Invalid research job ID')
     path = ROOT/'jobs'/(key+'.json')
+    data = dict(id=key, operation='smoke', seed=seed, scale=scale,
+                dataset_release=release, sampling=sampling, stage_order=stage_order)
+    if path.exists():
+        if json.loads(path.read_text()) != data:
+            raise ValueError('Research job ID already has different parameters')
+        return record(key)
+    if len(list((ROOT/'jobs').glob('research-*.json'))) >= 100:
+        raise ValueError('Research job limit reached')
+    health()
+    (ROOT/'jobs').mkdir(parents=True, exist_ok=True)
+    GUILD_HOME.mkdir(parents=True, exist_ok=True)
+    cmd = ['systemd-run', '--user', '--collect', '--unit=chessvision-' + key,
+           '--working-directory=' + str(PROJECT.resolve()),
+           '--setenv=GUILD_HOME=' + str(GUILD_HOME.resolve()),
+           str((ENV/'bin/guild').resolve()), 'run', 'infrastructure:smoke',
+           'seed=' + str(seed), 'scale=' + str(scale), '-y', '--no-gpus']
     path.write_text(json.dumps(data, sort_keys=True) + '\n')
+    try:
+        subprocess.run(cmd, check=True, capture_output=True, text=True, timeout=20)
+    except Exception:
+        path.unlink()
+        raise
     return record(key)
 
 

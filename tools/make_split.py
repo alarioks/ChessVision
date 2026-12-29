@@ -134,6 +134,10 @@ def draft(synthetic, parent=None, include_real=True, corrections=None):
     report["source_ids"] = synthetic
     report["include_real"] = include_real
     report["corrections"] = corrections
+    report["source_counts"] = {source: dict(Counter(r["split"] for r in rows if r["source"] == source))
+                               for source in sorted({r["source"] for r in rows})}
+    report["split_membership"] = {split: [r["sample_id"] for r in rows if r["split"] == split]
+                                   for split in ("train", "val", "test")}
     report["missing_labels"] = 0
     report["duplicate_images"] = len(rows) - report["unique_images"]
     report["storage_bytes"] = sum(len(json.dumps(r)) for r in rows)

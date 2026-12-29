@@ -15,6 +15,7 @@ export function researchPage(main) {
     '<p class="help">Training recipes and TensorBoard charts arrive in Step 8.4.</p></section></div>';
   const el = id => main.querySelector('#research-' + id);
   let alive = true;
+  let connected = false;
   async function request(action, extra = {}) {
     const res = await fetch('/research', {method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({action,...extra}),signal:AbortSignal.timeout(35000)});
@@ -26,7 +27,12 @@ export function researchPage(main) {
     try {
       const [health,list] = await Promise.all([request('health'),request('list')]);
       if (!alive) return;
+      connected = true;
+      el('start').disabled = false;
       localStorage.setItem('cv-research-health',JSON.stringify(health));
+      localStorage.setItem('cv-research-jobs',JSON.stringify(list.jobs));
+      const pending = localStorage.getItem('cv-research-pending');
+      if (pending && list.jobs.some(j => j.id === pending)) localStorage.removeItem('cv-research-pending');
       el('health').innerHTML = 'Connected · ' + health.disk_gib + ' GiB free' +
         '<br>' + esc(health.guild) + ' · TensorBoard ' + esc(health.tensorboard) +
         '<br>Research ' + esc(health.research_python) + ' · Project ' + esc(health.project_python);
@@ -34,24 +40,34 @@ export function researchPage(main) {
         esc(j.operation) + ' · seed ' + j.seed + ' · scale ' + j.scale +
         ' · ' + esc(j.state) + (j.metric == null ? '' : ' · metric ' + j.metric) + '</p>').join('') ||
         '<p>No research jobs yet.</p>';
+      if (pending && localStorage.getItem('cv-research-pending'))
+        el('jobs').insertAdjacentHTML('afterbegin','<p>Request ' + esc(pending) + ' is awaiting reconciliation.</p>');
     } catch (e) {
       if (!alive) return;
+      connected = false;
+      el('start').disabled = true;
       const cached=localStorage.getItem('cv-research-health');
       el('health').textContent = 'M1 disconnected · cached health is stale' +
         (cached ? ' · last known Guild ' + JSON.parse(cached).guild : '');
+      const jobs=JSON.parse(localStorage.getItem('cv-research-jobs') || '[]');
+      el('jobs').innerHTML = '<p>Cached job list is stale.</p>' + jobs.map(j =>
+        '<p>' + esc(j.id) + ' · ' + esc(j.state) + '</p>').join('');
       el('error').textContent=e.message;
     }
   }
   el('refresh').onclick=refresh;
   el('start').onclick=async()=>{
+    if (!connected) return;
     el('start').disabled=true;
+    const id='research-' + Array.from(crypto.getRandomValues(new Uint8Array(8)), n => n.toString(16).padStart(2,'0')).join('');
+    localStorage.setItem('cv-research-pending',id);
     try {
-      await request('start',{operation:'smoke',seed:Number(el('seed').value),
+      await request('start',{id,operation:'smoke',seed:Number(el('seed').value),
         scale:Number(el('scale').value)});
       el('error').textContent='';
       await refresh();
     } catch(e) {el('error').textContent=e.message;}
-    finally {if(alive)el('start').disabled=false;}
+    finally {if(alive)el('start').disabled=!connected;}
   };
   refresh();
   const heartbeat = setInterval(refresh, 15000);
