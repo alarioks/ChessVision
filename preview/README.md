@@ -171,3 +171,13 @@ ssh cv-m1 'cd ~/ChessVision && sh preview/publisher.sh stop'
 ```
 
 Only one app can own the camera. The older Step 5.9 command `tools.guided_moves` still runs separately. Finish that command before starting the workspace. Step 6 **Collect** shares the workspace feed. The workspace launcher stops the ordinary preview camera process. To switch back to the ordinary Docker preview, stop the workspace on the Pi, stop any existing ordinary preview with `sh preview/run.sh stop`, then run `sh preview/run.sh`. That launcher starts `tools.preview_camera` itself. The web workspace uses `tools.live_preview`.
+
+## Import a dataset source on M1
+
+Open **Datasets → Sources**. Choose **From guided recordings** to index a finished M1 session. The source records the original session pointer and frame IDs, including geometry after a relock. **Import synthetic** lists packages in `.storage/dataset-inbox/<source-id>/` on M1. Use lowercase letters, numbers, underscores and hyphens in the source ID. Review the dataset terms before staging a third-party collection. Keep original splits.
+
+Each package contains images and a UTF-8 `source.json`. Supply `name`, `version`, `origin`, `license` and a `samples` list. For project renders also supply a `generator` object with revision, seed and scene settings. Each sample needs a unique `id`, relative image `file`, its `sha256`, original `split`, and either `fen` or `pieces` (a map such as e1 to K using FEN piece symbols). Optional `corners` are the outer playing-grid corners keyed by a8, h8, h1 and a1, with image coordinates [x,y]. Keep corner labels attached to their physical squares when rotating a board. Missing corners allow image and label inspection only. The synthetic adapter preserves optional camera metadata and currently supports flat crops only. Use `uncertain: true` to exclude a sample explicitly.
+
+Select **Inspect source**, check the labelled preview and sample selector, then expand **Class counts and rejected samples**. Uppercase pieces are white, lowercase are black, and a dash denotes empty. **Register and verify on M1** stores accepted images and original annotations for synthetic sources, or a reference index for guided recordings. It pushes to M1 DVC and verifies an independent restore. Repeating the same import returns the same ID. Registered sources can be previewed below the selector. Dataset release and training are separate operations.
+
+The two-position, project-generated orientation and capture example is an import fixture. Its split is `fixture`. To reproduce the staging package on M1, run `python -m tools.synthetic_import_example` once in the vision environment. The M1 publisher selects the worker interpreter via `CHESSVISION_DATASET_PYTHON` when configured.

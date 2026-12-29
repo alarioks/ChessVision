@@ -14,6 +14,8 @@ import io
 import itertools
 import json
 import logging
+import os
+import sys
 from pathlib import Path
 import re
 import socket
@@ -229,6 +231,14 @@ def manage(key, request):
 
 def respond(request, source, sink):
     op = request["op"]
+    if op == "dataset-source":
+        executable = os.environ.get("CHESSVISION_DATASET_PYTHON", sys.executable)
+        result = subprocess.run([executable, "-m", "tools.dataset_sources"], input=json.dumps(request),
+                                capture_output=True, text=True, timeout=900)
+        if not result.stdout.strip():
+            raise ValueError("Dataset worker unavailable. Check the M1 vision environment.")
+        reply = json.loads(result.stdout.splitlines()[-1])
+        return send(sink, reply)
     if op == "list":
         return send(sink, catalog.entries())
     key = catalog.checked(request["id"])

@@ -1,3 +1,4 @@
+import {datasetsPage} from './datasets.js';
 import {$, api, busy, cameraPanel, esc, fmt, guide, icon, notify,
         picker, ready, setupCamera, state} from './ui.js';
 import {capturePage, recordingPage} from './capture.js';
@@ -101,7 +102,9 @@ async function route() {
   showStatus(state.live);
   main.innerHTML = '<p role="status">Opening workspace…</p>';
   try {
-    if (isPlanned(name, id)) {
+    if (name === 'datasets' && (!id || id === 'sources')) {
+      page = datasetsPage(main);
+    } else if (isPlanned(name, id)) {
       page = plannedPage(main, name, id);
     } else if (name === 'board') {
       page = boardPage(main);
