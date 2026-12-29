@@ -8,11 +8,15 @@ from pathlib import Path
 import random
 from secrets import token_hex
 import subprocess
+import sys
 import time
 from urllib.parse import urlparse
 
 import numpy as np
 import torch
+import torchvision
+import cv2
+import chess
 from torch import nn
 from torch.utils.data import DataLoader, Sampler
 
@@ -174,7 +178,11 @@ def train(config, command):
                     code_revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                     working_tree=subprocess.check_output(["git", "status", "--porcelain"], text=True).splitlines(),
                     starting_weights=source_weights(config),
-                    torch=torch.__version__, device=device, class_order=CLASSES,
+                    requirements_sha256=sha256("research/train-requirements-locked.txt"),
+                    environment=dict(python=sys.version.split()[0], executable=sys.executable,
+                        torch=torch.__version__, torchvision=torchvision.__version__,
+                        cv2=cv2.__version__, chess=chess.__version__, numpy=np.__version__),
+                    device=device, class_order=CLASSES,
                     train_counts=train_set.counts, val_counts=val_set.counts)
     save_json(folder / "run.json", identity)
     save_json(folder / "resolved_config.json", config)
