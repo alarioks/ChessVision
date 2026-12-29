@@ -1,0 +1,81 @@
+"""Bounded M1 research controls exposed through the private publisher bridge."""
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+from secrets import token_hex
+
+ROOT = Path('.storage/research')
+ENV = Path('.storage/research-venv')
+GUILD_HOME = Path('.storage/research-guild')
+PROJECT = Path('research')
+JOB = re.compile(r'research-[0-9a-f]{16}')
+
+
+def tool(*args, env=None):
+    return subprocess.run(args, check=True, capture_output=True, text=True, timeout=15, env=env).stdout.strip()
+
+
+def health():
+    return dict(online=True, disk_gib=shutil.disk_usage('.').free // 1024**3,
+                worker='ready', guild=tool(str(ENV/'bin/guild'), '--version'),
+                tensorboard=tool(str(ENV/'bin/tensorboard'), '--version').splitlines()[-1],
+                research_python=tool(str(ENV/'bin/python'), '--version'),
+                project_python=tool('.venv/bin/python', '--version'))
+
+
+def record(key):
+    if not isinstance(key, str) or not JOB.fullmatch(key):
+        raise ValueError('Invalid research job ID')
+    path = ROOT / 'jobs' / (key + '.json')
+    if not path.is_file() or path.is_symlink():
+        raise ValueError('Unknown research job')
+    data = json.loads(path.read_text())
+    unit = 'chessvision-' + key + '.service'
+    state = tool('systemctl', '--user', 'show', unit, '-p', 'ActiveState', '-p', 'Result')
+    data['unit'] = dict(line.split('=', 1) for line in state.splitlines() if '=' in line)
+    return data
+
+
+def run(request):
+    action = request.get('action')
+    if action == 'health':
+        return health()
+    if action == 'list':
+        return dict(jobs=[record(p.stem) for p in sorted((ROOT/'jobs').glob('research-*.json'))])
+    if action == 'detail':
+        return record(request.get('id'))
+    if action != 'start':
+        raise ValueError('Unknown research operation')
+    if request.get('operation') != 'smoke':
+        raise ValueError('Operation is not available')
+    seed, scale = request.get('seed'), request.get('scale')
+    if any(type(value) is not int or not 0 <= value <= 100 for value in (seed, scale)):
+        raise ValueError('Seed and scale must be integers from 0 to 100')
+    if len(list((ROOT/'jobs').glob('research-*.json'))) >= 100:
+        raise ValueError('Research job limit reached')
+    health()
+    key = 'research-' + token_hex(8)
+    (ROOT/'jobs').mkdir(parents=True, exist_ok=True)
+    GUILD_HOME.mkdir(parents=True, exist_ok=True)
+    cmd = ['systemd-run', '--user', '--collect', '--unit=chessvision-' + key,
+           '--working-directory=' + str(PROJECT.resolve()),
+           '--setenv=GUILD_HOME=' + str(GUILD_HOME.resolve()),
+           str((ENV/'bin/guild').resolve()), 'run', 'infrastructure:smoke',
+           'seed=' + str(seed), 'scale=' + str(scale), '-y', '--no-gpus']
+    subprocess.run(cmd, check=True, capture_output=True, text=True, timeout=20)
+    data = dict(id=key, operation='smoke', seed=seed, scale=scale)
+    path = ROOT/'jobs'/(key+'.json')
+    path.write_text(json.dumps(data, sort_keys=True) + '\n')
+    return record(key)
+
+
+if __name__ == '__main__':
+    import sys
+    try:
+        print(json.dumps(run(json.load(sys.stdin))))
+    except Exception as exc:
+        print(json.dumps({'error': str(exc)[:350]}))
+        sys.exit(1)

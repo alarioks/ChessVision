@@ -140,6 +140,9 @@ class Handler(BaseHTTPRequestHandler):
         if not isinstance(body, dict):
             raise ValueError("Expected an object.")
         studio = self.server.studio
+        if path == "research":
+            with bridge.connect(dict(body, op="research"), timeout=30) as stream:
+                return self.json(bridge.receive(stream))
         if path == "dataset-sources":
             with bridge.connect(dict(body, op="dataset-source"), timeout=900) as stream:
                 return self.json(bridge.receive(stream))
