@@ -198,7 +198,7 @@ def handle(request):
                         synthetic=[p.stem for p in make_split.SOURCES.glob("synthetic-*.dvc")])
         selected = request.get("synthetic", [])
         if action == "release-draft":
-            return make_split.draft(selected)[1]
+            return make_split.draft(selected, request.get("parent"))[1]
         return make_split.freeze(request.get("name"), selected, request.get("fingerprint"),
                                  request.get("parent"))
     if action == "registered":

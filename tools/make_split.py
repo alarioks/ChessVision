@@ -111,7 +111,7 @@ def check(rows):
                 unique_images=len(hashes), physical_unique_positions=len(shared_openings))
 
 
-def draft(synthetic):
+def draft(synthetic, parent=None):
     if not isinstance(synthetic, list) or len(synthetic) != len(set(synthetic)):
         raise ValueError("Choose each source once")
     rows, refs = inputs(synthetic)
@@ -124,6 +124,20 @@ def draft(synthetic):
     report["storage_bytes"] = sum(len(json.dumps(r)) for r in rows)
     report["pilot_gaps"] = ["No physical test games", "Room light only in training",
                             "One physical camera position and chess set"]
+    if parent:
+        if not isinstance(parent, str) or not RELEASE_ID.fullmatch(parent):
+            raise ValueError("Invalid parent release")
+        previous = ROOT / parent
+        if not Path(str(previous) + ".dvc").is_file():
+            raise ValueError("Unknown parent release")
+        with (nullcontext(previous) if previous.is_dir() else restored(previous)) as folder:
+            prior = library.read(folder / "release.json")
+        before = {source["id"]:source["dvc"] for source in prior.get("sources", [])}
+        after = {source["id"]:source["dvc"] for source in refs}
+        report["changes"] = dict(added=sorted(after.keys()-before.keys()),
+                                 removed=sorted(before.keys()-after.keys()),
+                                 revised=sorted(k for k in before.keys() & after.keys()
+                                                if before[k] != after[k]))
     return rows, report
 
 
@@ -133,7 +147,7 @@ def freeze(name, synthetic, fingerprint, parent=None):
     destination = ROOT / name
     if destination.exists() or Path(str(destination) + ".dvc").exists():
         raise ValueError("Release ID already exists")
-    rows, report = draft(synthetic)
+    rows, report = draft(synthetic, parent)
     if report["manifest_hash"] != fingerprint:
         raise ValueError("Draft changed. Inspect again")
     if parent is not None and not (isinstance(parent, str) and RELEASE_ID.fullmatch(parent)

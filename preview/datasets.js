@@ -84,7 +84,8 @@ export function releasesPage(main) {
   main.innerHTML = tabs('Datasets', [['datasets', 'Sources'], ['datasets/labels', 'Labels & splits'],
     ['datasets/releases', 'Releases']], 'datasets/releases') +
     '<div class="split"><section class="panel stack"><h2>New release</h2>' +
-    '<label>Release ID<input id="release-name" value="real-chesscog-v1"></label>' +
+    '<label>Release ID<input id="release-name" value="real-chesscog-v2"></label>' +
+    '<label>Parent release<select id="release-parent"></select></label>' +
     '<fieldset><legend>Registered synthetic sources</legend><div id="release-sources"></div></fieldset>' +
     '<button id="release-check">Check split and labels</button><p id="release-status" role="status"></p>' +
     '<h3>Existing releases</h3><ul id="release-existing"></ul></section>' +
@@ -115,13 +116,18 @@ export function releasesPage(main) {
       '<label class="choice"><input type="checkbox" value="' + esc(id) + '">' + esc(id) + '</label>').join('') ||
       '<p>No synthetic source registered yet.</p>';
     el('existing').innerHTML = catalog.releases.map(id => '<li>' + esc(id) + '</li>').join('');
-    el('sources').onchange = () => { draft = null; el('draft').textContent = 'Run checks for this selection.'; };
+    el('parent').innerHTML = '<option value="">None</option>' + catalog.releases.map(id =>
+      '<option value="' + esc(id) + '">' + esc(id) + '</option>').join('');
+    const reset = () => { draft = null; el('draft').textContent = 'Run checks for this selection.'; };
+    el('sources').onchange = reset;
+    el('parent').onchange = reset;
     status('Select sources or create a real-only release.');
   });
   el('check').onclick = () => run(async () => {
     status('Checking source versions, labels and splits on M1…');
     const sources = selected();
-    const result = await send('release-draft', {synthetic: sources});
+    const parent = el('parent').value || null;
+    const result = await send('release-draft', {synthetic: sources, parent});
     if (!alive) return;
     draft = result;
     const box = el('draft');
@@ -130,6 +136,9 @@ export function releasesPage(main) {
       ' missing labels · ' + result.duplicate_images + ' repeated image hashes</p>' +
       '<p>Release metadata estimate ' + Math.ceil(result.storage_bytes / 1024) + ' KiB</p>' +
       '<p>' + result.pilot_gaps.map(esc).join(' · ') +
+      '</p><p>' + (result.changes ? 'Parent changes · added ' + result.changes.added.length +
+        ' · removed ' + result.changes.removed.length + ' · revised ' + result.changes.revised.length :
+        'First release') +
       '</p><details><summary>Class counts and pinned sources</summary><pre></pre></details>' +
       '<button class="primary" id="release-freeze">Freeze in M1 DVC</button>';
     box.querySelector('pre').textContent = JSON.stringify({classes: result.classes, sources: result.sources}, null, 2);
@@ -138,7 +147,7 @@ export function releasesPage(main) {
       if (!confirm('Freeze release ' + name + ' with these source versions and splits?')) return;
       status('Publishing and verifying DVC restore…');
       const frozen = await send('release-freeze',
-        {name, synthetic: sources, fingerprint: draft.manifest_hash});
+        {name, synthetic: sources, fingerprint: draft.manifest_hash, parent});
       if (!alive) return;
       el('existing').insertAdjacentHTML('beforeend', '<li>' + esc(frozen.id) + '</li>');
       el('freeze').disabled = true;
