@@ -28,11 +28,12 @@ export function researchPage(main) {
       if (!alive) return;
       localStorage.setItem('cv-research-health',JSON.stringify(health));
       el('health').innerHTML = 'Connected · ' + health.disk_gib + ' GiB free' +
-        '<br>Guild ' + esc(health.guild) + ' · TensorBoard ' + esc(health.tensorboard) +
+        '<br>' + esc(health.guild) + ' · TensorBoard ' + esc(health.tensorboard) +
         '<br>Research ' + esc(health.research_python) + ' · Project ' + esc(health.project_python);
       el('jobs').innerHTML = list.jobs.map(j => '<p><strong>' + esc(j.id) + '</strong> · ' +
         esc(j.operation) + ' · seed ' + j.seed + ' · scale ' + j.scale +
-        ' · ' + esc(j.unit.ActiveState) + ' / ' + esc(j.unit.Result) + '</p>').join('') ||
+        ' · ' + esc(j.unit.ActiveState === 'inactive' && j.unit.Result === 'success' ?
+          'Completed' : j.unit.ActiveState + ' / ' + j.unit.Result) + '</p>').join('') ||
         '<p>No research jobs yet.</p>';
     } catch (e) {
       if (!alive) return;
