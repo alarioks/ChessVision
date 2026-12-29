@@ -30,11 +30,23 @@ def test_known_research_chain_regenerates_report_and_detects_missing_input(tmp_p
     assert second["record"]["parent"] == first["record"]["id"]
     assert "[[2, 1], [0, 3]]" in (tmp_path / first["output"]).read_text()
     assert "[[2, 1], [0, 3]]" in (tmp_path / second["output"]).read_text()
+    second_run = trace.register_run(exp["id"], "pilot", ["python", "-m", "tools.eval_baselines"],
+                                    launcher="standalone", seed=8, config={"threshold": 16})
+    second_eval = trace.register_evaluation(second_run["id"], [[3, 0], [1, 2]], ["a", "b"],
+                                            label_names=["empty", "occupied"])
+    comparison = trace.report([evaluation["id"], second_eval["id"]], "Compare two runs.")
+    assert evaluation["id"] in (tmp_path / comparison["output"]).read_text()
+    assert second_eval["id"] in (tmp_path / comparison["output"]).read_text()
     catalog = trace.catalog()["records"]
     original = next(x for x in catalog if x["id"] == evaluation["id"])
-    assert set(original["backlinks"]) == {first["record"]["id"], second["record"]["id"]}
+    assert set(original["backlinks"]) == {first["record"]["id"], second["record"]["id"], comparison["record"]["id"]}
     (tmp_path / "data/releases/pilot.dvc").write_text("changed\n")
     assert "Dataset release hashes pilot" in trace.reproduce(run["id"])["missing"]
+    source_path = trace.path_for(evaluation["id"])
+    source_path.write_text(source_path.read_text() + " ")
+    assert "Changed evaluation " + evaluation["id"] in trace.reproduce(first["record"]["id"])["missing"]
+    with pytest.raises(ValueError, match="missing or changed"):
+        trace.run({"action": "rerun-report", "id": first["record"]["id"]})
 
 
 def test_frozen_weight_evaluation_is_not_a_training_rerun(tmp_path, monkeypatch):
