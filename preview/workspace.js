@@ -112,7 +112,7 @@ function drawer(open, focus = true) {
 export function initNavigation() {
   $('#sections').innerHTML = Object.entries(groups).map(([group, rows]) =>
     '<div class="nav-group"><h2>' + group + '</h2>' + rows.map(([name, title, glyph]) => {
-      const future = Object.hasOwn(planned, name) && !['datasets','reports'].includes(name);
+      const future = Object.hasOwn(planned, name) && !['datasets','reports','training'].includes(name);
       return `<a href="#${name}"${future ? ' title="Planned" aria-label="' + title + ', planned"' : ''}>
         ${icon(glyph)}${title}${future ? icon('clock') : ''}</a>`;
     }).join('') + '</div>').join('');

@@ -1,4 +1,5 @@
 import {datasetsPage, releasesPage} from './datasets.js';
+import {researchPage} from './research.js';
 import {$, api, busy, cameraPanel, esc, fmt, guide, icon, notify,
         picker, ready, setupCamera, state} from './ui.js';
 import {capturePage, recordingPage} from './capture.js';
@@ -102,7 +103,9 @@ async function route() {
   showStatus(state.live);
   main.innerHTML = '<p role="status">Opening workspace…</p>';
   try {
-    if (name === 'datasets' && id === 'releases') {
+    if (name === 'training' && !id) {
+      page = researchPage(main);
+    } else if (name === 'datasets' && id === 'releases') {
       page = releasesPage(main);
     } else if (name === 'datasets' && (!id || id === 'sources')) {
       page = datasetsPage(main);
