@@ -124,17 +124,18 @@ def synthetic(key):
     return folder, meta, rows, rejected
 
 
-def guided(key):
-    session = games.Session.load(key)
+def guided(key, restored=None):
+    original = library.session(key)
+    session = games.Session.load(key, restored=restored)
     if not session.meta["complete"]:
         raise ValueError("Finish and archive this session first")
     session.check_files()
     folder = session.path
-    inventory = library.read(storage.CATALOG / f"{folder}.json")["files"]
+    inventory = library.read(storage.CATALOG / f"{original}.json")["files"]
     if storage.inventory(folder) != inventory:
         raise ValueError("Guided recording differs from the archived inventory")
-    pointer = safe(folder.parent, folder.name + ".dvc")
-    meta = dict(name=session.meta["name"], version=sha(pointer), origin=str(folder),
+    pointer = safe(original.parent, original.name + ".dvc")
+    meta = dict(name=session.meta["name"], version=sha(pointer), origin=str(original),
                 license="Owner collection", game_id=session.meta["game_id"], kind="physical")
     rows, rejected = [], []
     report = check_session.current(session)
@@ -203,8 +204,8 @@ def handle(request):
                             index=ix,samples=len(data["samples"]),rejected_count=len(data["rejected"]))
     if action == "list":
         return dict(synthetic=sorted(p.parent.name for p in INBOX.glob("*/source.json")),
-                    physical=sorted(p.parent.name for p in games.ROOT.glob("game-*/session.json")
-                                    if Path(str(p.parent)+".dvc").is_file()),
+                    physical=sorted(p.stem for p in games.ROOT.glob("game-*.dvc")
+                                    if library.SESSION_ID.fullmatch(p.stem)),
                     registered=sorted(p.stem for p in ROOT.glob("*.dvc")),
                     free_gib=shutil.disk_usage(".").free//1024**3)
     key, kind = request["key"],request["kind"]
@@ -212,7 +213,16 @@ def handle(request):
         raise ValueError("Invalid source selection")
     if action not in ("inspect","register"):
         raise ValueError("Unknown source action")
-    folder,meta,rows,rejected = (guided if kind=="physical" else synthetic)(key)
+    if kind == "physical":
+        original = library.session(key)
+        with (nullcontext(original) if original.exists() else recordings.restored(original)) as folder:
+            return import_source(request, kind, key, guided(key, restored=folder))
+    return import_source(request, kind, key, synthetic(key))
+
+
+def import_source(request, kind, key, prepared):
+    action = request["action"]
+    folder,meta,rows,rejected = prepared
     content = dict(kind=kind, key=key, metadata=meta, samples=rows, rejected=rejected, classes=CLASSES)
     if not rows:
         raise ValueError("No usable samples: "+str(rejected[:3]))

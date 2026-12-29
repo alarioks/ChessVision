@@ -21,7 +21,7 @@ export function datasetsPage(main) {
   function controls() {
     kind.disabled=source.disabled=loading;
     el('inspect').disabled=loading || !source.value;
-    for (const b of preview.querySelectorAll('button')) b.disabled=loading;
+    for (const b of preview.querySelectorAll('button, select')) b.disabled=loading;
   }
   async function work(fn) {
     if (loading) return;

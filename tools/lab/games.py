@@ -225,13 +225,16 @@ class Session:
         return cls(meta, steps, board)
 
     @classmethod
-    def load(cls, key):
-        path = library.session(key)
+    def load(cls, key, *, restored=None):
+        original = library.session(key)
+        path = restored or original
         meta = library.read(path / "session.json")
         digest, steps = instructions((path / "game.pgn").read_text(encoding="utf-8"))
         if meta["id"] != key or digest != meta["game_id"] or len(steps) != meta["plies"] + 1:
             raise ValueError("The session and PGN disagree. Preserve the files for review.")
-        return cls(meta, steps, library.read(path / "board.json"))
+        session = cls(meta, steps, library.read(path / "board.json"))
+        session.path = path
+        return session
 
     def board_for_frame(self, frame):
         for entry in reversed(self.meta.get("relocks", [])):
