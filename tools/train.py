@@ -219,6 +219,10 @@ def train(config, command):
                 print(run_id, record, flush=True)
         identity.update(status="complete", elapsed_seconds=time.monotonic()-start,
                         best_epoch=best_epoch, best_balanced_accuracy=best)
+    except KeyboardInterrupt:
+        identity.update(status="interrupted", elapsed_seconds=time.monotonic()-start,
+                        error="Stopped by operator")
+        raise
     except Exception as error:
         identity.update(status="failed", elapsed_seconds=time.monotonic()-start, error=str(error))
         raise
