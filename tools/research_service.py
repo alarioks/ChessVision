@@ -11,6 +11,7 @@ ROOT = Path('.storage/research')
 ENV = Path('.storage/research-venv')
 GUILD_HOME = Path('.storage/research-guild')
 PROJECT = Path('research')
+PROJECT_PYTHON = Path.home() / 'Desktop/Programming/ChessVision/.venv/bin/python'
 JOB = re.compile(r'research-[0-9a-f]{16}')
 
 
@@ -23,7 +24,7 @@ def health():
                 worker='ready', guild=tool(str(ENV/'bin/guild'), '--version'),
                 tensorboard=tool(str(ENV/'bin/tensorboard'), '--version').splitlines()[-1],
                 research_python=tool(str(ENV/'bin/python'), '--version'),
-                project_python=tool('.venv/bin/python', '--version'))
+                project_python=tool(str(PROJECT_PYTHON), '--version'))
 
 
 def record(key):
