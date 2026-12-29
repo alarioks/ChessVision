@@ -34,16 +34,16 @@ def pointer(path):
     return match.group(1)
 
 
-def inputs(synthetic):
+def inputs(synthetic, include_real=True):
     pilot = list(csv.DictReader((PILOT / "manifest.csv").open()))
     split = json.loads((PILOT / "split.json").read_text())
     sources = json.loads((PILOT / "sources.json").read_text())
     if set(split["train"]) & set(split["val"]) or set(split["train"] + split["val"]) != {r["sample_id"] for r in pilot}:
         raise ValueError("Physical pilot split changed")
     refs = [dict(id="physical-pilot-v1", dvc=pointer(PILOT),
-                 manifest_sha256=digest(PILOT / "manifest.csv"), split_sha256=digest(PILOT / "split.json"))]
+                 manifest_sha256=digest(PILOT / "manifest.csv"), split_sha256=digest(PILOT / "split.json"))] if include_real else []
     rows = []
-    for row in pilot:
+    for row in (pilot if include_real else []):
         if row["split"] not in ("train", "val") or row["sample_id"] not in split[row["split"]]:
             raise ValueError("Physical pilot assignment mismatch")
         if sources[row["session"]]["split"] != row["split"]:
@@ -111,14 +111,29 @@ def check(rows):
                 unique_images=len(hashes), physical_unique_positions=len(shared_openings))
 
 
-def draft(synthetic, parent=None):
+def draft(synthetic, parent=None, include_real=True, corrections=None):
     if not isinstance(synthetic, list) or len(synthetic) != len(set(synthetic)):
         raise ValueError("Choose each source once")
-    rows, refs = inputs(synthetic)
+    rows, refs = inputs(synthetic, include_real)
+    if not rows:
+        raise ValueError("Choose a source")
+    corrections = corrections or {}
+    if not isinstance(corrections, dict) or len(corrections) > 100:
+        raise ValueError("Invalid corrections")
+    for row in rows:
+        if row["sample_id"] in corrections:
+            corrected = corrections[row["sample_id"]]
+            if not isinstance(corrected, str) or not chess.Board(corrected).is_valid():
+                raise ValueError("Invalid corrected position")
+            row["placement"] = chess.Board(corrected).board_fen()
+    if set(corrections) - {r["sample_id"] for r in rows}:
+        raise ValueError("Unknown correction sample")
     report = check(rows)
     report["sources"] = refs
     report["manifest_hash"] = library.digest(rows)
     report["source_ids"] = synthetic
+    report["include_real"] = include_real
+    report["corrections"] = corrections
     report["missing_labels"] = 0
     report["duplicate_images"] = len(rows) - report["unique_images"]
     report["storage_bytes"] = sum(len(json.dumps(r)) for r in rows)
@@ -134,20 +149,21 @@ def draft(synthetic, parent=None):
             prior = library.read(folder / "release.json")
         before = {source["id"]:source["dvc"] for source in prior.get("sources", [])}
         after = {source["id"]:source["dvc"] for source in refs}
-        report["changes"] = dict(added=sorted(after.keys()-before.keys()),
+        report["changes"] = dict(corrected_labels=sorted(k for k in corrections if prior.get("corrections", {}).get(k) != corrections[k]),
+                                 added=sorted(after.keys()-before.keys()),
                                  removed=sorted(before.keys()-after.keys()),
                                  revised=sorted(k for k in before.keys() & after.keys()
                                                 if before[k] != after[k]))
     return rows, report
 
 
-def freeze(name, synthetic, fingerprint, parent=None):
+def freeze(name, synthetic, fingerprint, parent=None, include_real=True, corrections=None):
     if not isinstance(name, str) or not RELEASE_ID.fullmatch(name):
         raise ValueError("Use a short release ID with lowercase letters, numbers or hyphens")
     destination = ROOT / name
     if destination.exists() or Path(str(destination) + ".dvc").exists():
         raise ValueError("Release ID already exists")
-    rows, report = draft(synthetic, parent)
+    rows, report = draft(synthetic, parent, include_real, corrections)
     if report["manifest_hash"] != fingerprint:
         raise ValueError("Draft changed. Inspect again")
     if parent is not None and not (isinstance(parent, str) and RELEASE_ID.fullmatch(parent)

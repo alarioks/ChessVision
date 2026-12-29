@@ -32,8 +32,7 @@ export function researchPage(main) {
         '<br>Research ' + esc(health.research_python) + ' · Project ' + esc(health.project_python);
       el('jobs').innerHTML = list.jobs.map(j => '<p><strong>' + esc(j.id) + '</strong> · ' +
         esc(j.operation) + ' · seed ' + j.seed + ' · scale ' + j.scale +
-        ' · ' + esc(j.unit.ActiveState === 'inactive' && j.unit.Result === 'success' ?
-          'Completed' : j.unit.ActiveState + ' / ' + j.unit.Result) + '</p>').join('') ||
+        ' · ' + esc(j.state) + (j.metric == null ? '' : ' · metric ' + j.metric) + '</p>').join('') ||
         '<p>No research jobs yet.</p>';
     } catch (e) {
       if (!alive) return;

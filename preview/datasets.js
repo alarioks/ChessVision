@@ -86,6 +86,8 @@ export function releasesPage(main) {
     '<div class="split"><section class="panel stack"><h2>New release</h2>' +
     '<label>Release ID<input id="release-name" value="real-chesscog-v2"></label>' +
     '<label>Parent release<select id="release-parent"></select></label>' +
+    '<label class="choice"><input id="release-real" type="checkbox" checked>Include physical pilot</label>' +
+    '<label>Position corrections for a child release, JSON sample ID to corrected FEN<textarea id="release-corrections" rows="3" placeholder="{}"></textarea></label>' +
     '<fieldset><legend>Registered synthetic sources</legend><div id="release-sources"></div></fieldset>' +
     '<button id="release-check">Check split and labels</button><p id="release-status" role="status"></p>' +
     '<h3>Existing releases</h3><ul id="release-existing"></ul></section>' +
@@ -121,13 +123,17 @@ export function releasesPage(main) {
     const reset = () => { draft = null; el('draft').textContent = 'Run checks for this selection.'; };
     el('sources').onchange = reset;
     el('parent').onchange = reset;
+    el('real').onchange = reset;
+    el('corrections').oninput = reset;
     status('Select sources or create a real-only release.');
   });
   el('check').onclick = () => run(async () => {
     status('Checking source versions, labels and splits on M1…');
     const sources = selected();
     const parent = el('parent').value || null;
-    const result = await send('release-draft', {synthetic: sources, parent});
+    const include_real = el('real').checked;
+    const corrections = JSON.parse(el('corrections').value || '{}');
+    const result = await send('release-draft', {synthetic: sources, parent, include_real, corrections});
     if (!alive) return;
     draft = result;
     const box = el('draft');
@@ -147,7 +153,7 @@ export function releasesPage(main) {
       if (!confirm('Freeze release ' + name + ' with these source versions and splits?')) return;
       status('Publishing and verifying DVC restore…');
       const frozen = await send('release-freeze',
-        {name, synthetic: sources, fingerprint: draft.manifest_hash, parent});
+        {name, synthetic: sources, fingerprint: draft.manifest_hash, parent, include_real, corrections});
       if (!alive) return;
       el('existing').insertAdjacentHTML('beforeend', '<li>' + esc(frozen.id) + '</li>');
       el('freeze').disabled = true;

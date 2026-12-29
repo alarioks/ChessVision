@@ -1,5 +1,6 @@
 """Bounded M1 research controls exposed through the private publisher bridge."""
 import json
+from datetime import datetime, timezone
 import os
 from pathlib import Path
 import re
@@ -37,6 +38,17 @@ def record(key):
     unit = 'chessvision-' + key + '.service'
     state = tool('systemctl', '--user', 'show', unit, '-p', 'ActiveState', '-p', 'Result')
     data['unit'] = dict(line.split('=', 1) for line in state.splitlines() if '=' in line)
+    data['checked_at'] = datetime.now(timezone.utc).isoformat()
+    lines = tool('journalctl', '--user', '-u', unit, '-o', 'cat', '--no-pager', '-n', '40').splitlines()
+    for line in reversed(lines):
+        if line.startswith('{') and '"metric"' in line:
+            result = json.loads(line)
+            data['metric'] = result['metric']
+            data['child_python'] = result['python']
+            break
+    data['state'] = ('running' if data['unit'].get('ActiveState') == 'active'
+                     else 'complete' if data['unit'].get('Result') == 'success' and 'metric' in data
+                     else 'failed')
     return data
 
 
