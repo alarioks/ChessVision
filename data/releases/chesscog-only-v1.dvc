@@ -1,0 +1,6 @@
+outs:
+- md5: 2d9cb180e00f41eaea663b1ad4803c1f.dir
+  size: 2907178
+  nfiles: 3
+  hash: md5
+  path: chesscog-only-v1
