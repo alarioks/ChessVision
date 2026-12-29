@@ -45,7 +45,8 @@ def test_paused_review_skip_and_invalidation(rig):
     session = games.Session.load(key)
     report = sync.run(session)
     assert [row["issues"] for row in report["rows"]] == [
-        ["Verify starting position"], ["Skipped position"], ["No reliable preceding photo"]]
+        [], ["Skipped position"], ["No reliable preceding photo"]]
+    assert report["rows"][0]["diagnostics"] == ["Verify starting position"]
     with pytest.raises(ValueError, match="resolve"):
         sync.require_review(session)
     for i, choice in enumerate(("retain", "exclude", "retain")):
@@ -56,3 +57,11 @@ def test_paused_review_skip_and_invalidation(rig):
     session.undo()
     assert sync.current(session) is None
     assert [d["ply"] for d in session.meta["decisions"]] == [0, 1]
+
+
+def test_detector_nuisance_is_visible_but_not_a_label_error():
+    assert not sync.blocking("Extra a1, b2")
+    assert not sync.blocking("Uncertain lighting")
+    assert not sync.blocking("Verify starting position")
+    assert sync.blocking("Missing e2, e4")
+    assert sync.blocking("Uncertain board geometry")

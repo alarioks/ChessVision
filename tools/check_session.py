@@ -47,6 +47,16 @@ def differences(before, after, previous, current):
     return issues
 
 
+def blocking(issue):
+    """Only a missing expected change or invalid capture needs sync review.
+
+    Extra changed squares and a failed lighting fit are detector diagnostics,
+    not evidence that the saved PGN label is wrong.
+    """
+    return not (issue.startswith("Extra ") or issue == "Uncertain lighting"
+                or issue == "Verify starting position")
+
+
 def run(session, progress=None, *, save=True):
     decisions = session.meta["decisions"]
     if not decisions:
@@ -67,13 +77,16 @@ def run(session, progress=None, *, save=True):
         for f in d["frames"]:
             current, problem = photo(session, f["frame"])
             issues = [problem] if problem else []
+            diagnostics = []
             if current is not None and previous is not None:
-                issues.extend(differences(before, after, previous, current))
+                for finding in differences(before, after, previous, current):
+                    (issues if blocking(finding) else diagnostics).append(finding)
             elif rows:
                 issues.append("No reliable preceding photo")
             else:
-                issues.append("Verify starting position")
-            rows.append(dict(ply=ply, frame=f["frame"], issues=issues))
+                diagnostics.append("Verify starting position")
+            rows.append(dict(ply=ply, frame=f["frame"], issues=issues,
+                             diagnostics=diagnostics))
             previous, before = current, after
         if progress:
             progress("Checking ply " + str(ply), ply + 1, len(decisions))
@@ -98,7 +111,8 @@ def current(session):
 
 def require_review(session):
     report = current(session)
-    if not report or any(r["issues"] and str(i) not in report["reviews"] for i, r in enumerate(report["rows"])):
+    if not report or any(any(blocking(issue) for issue in r["issues"])
+                         and str(i) not in report["reviews"] for i, r in enumerate(report["rows"])):
         raise ValueError("Run the sync check and resolve flagged photos before publishing.")
 
 

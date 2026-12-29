@@ -176,13 +176,30 @@ function saved(main, data, reload) {
       };
     }
     if (report) {
-
+      const isDiagnostic = issue => issue.startsWith('Extra ') || issue === 'Uncertain lighting' ||
+        issue === 'Verify starting position';
+      const blockers = row => row.issues.filter(issue => !isDiagnostic(issue));
+      const diagnostics = row => [...(row.diagnostics || []), ...row.issues.filter(isDiagnostic)];
+      const diagnosticRows = report.rows.filter(row => diagnostics(row).length);
       list.innerHTML = '<p>' + report.rows.length + ' entries checked · ' +
-        report.rows.filter((r,i) => r.issues.length && !report.reviews[i]).length + ' awaiting review</p>';
+        report.rows.filter((r,i) => blockers(r).length && !report.reviews[i]).length +
+        ' awaiting review · ' + diagnosticRows.length + ' detector diagnostics</p>';
+      if (diagnosticRows.length) {
+        const detail = document.createElement('details');
+        detail.innerHTML = '<summary>Detector diagnostics</summary><p>Extra changed squares and lighting warnings do not prove a wrong move or label.</p>';
+        const entries = document.createElement('ul');
+        for (const row of diagnosticRows) {
+          const entry = document.createElement('li');
+          entry.textContent = 'Ply ' + row.ply + ' · ' + diagnostics(row).join(' · ');
+          entries.append(entry);
+        }
+        detail.append(entries);
+        list.append(detail);
+      }
       report.rows.forEach((row, i) => {
-        if (!row.issues.length) return;
+        if (!blockers(row).length) return;
         const item = document.createElement('details'), decision = report.reviews[i];
-        item.innerHTML = '<summary>Ply ' + row.ply + ' · ' + esc(row.issues.join(' · ')) +
+        item.innerHTML = '<summary>Ply ' + row.ply + ' · ' + esc(blockers(row).join(' · ')) +
           (decision ? ' · ' + esc(decision.choice) : '') + '</summary>';
         item.ontoggle = () => {
           if (!item.open) return;
