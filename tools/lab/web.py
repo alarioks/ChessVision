@@ -19,7 +19,7 @@ from tools.plot_motion import load_lock
 WEB = Path(__file__).resolve().parents[2] / "preview"
 ASSETS = {"": "live.html", "lab.css": "lab.css", "app.js": "app.js",
           "workspace.css": "workspace.css", "workspace.js": "workspace.js",
-          "collect.css": "collect.css", "research.js": "research.js", "collect.js": "collect.js", "datasets.js": "datasets.js", "replay.js": "replay.js",
+          "collect.css": "collect.css", "research.js": "research.js", "trace.js": "trace.js", "collect.js": "collect.js", "datasets.js": "datasets.js", "replay.js": "replay.js",
           "ui.js": "ui.js", "review.js": "review.js", "capture.js": "capture.js",
           "player.js": "player.js", "results.js": "results.js", "archive.js": "archive.js",
           "catalog.js": "catalog.js", "manage.js": "manage.js"}
@@ -142,6 +142,9 @@ class Handler(BaseHTTPRequestHandler):
         studio = self.server.studio
         if path == "research":
             with bridge.connect(dict(body, op="research"), timeout=30) as stream:
+                return self.json(bridge.receive(stream))
+        if path == "research-trace":
+            with bridge.connect(dict(body, op="trace"), timeout=30) as stream:
                 return self.json(bridge.receive(stream))
         if path == "dataset-sources":
             with bridge.connect(dict(body, op="dataset-source"), timeout=900) as stream:

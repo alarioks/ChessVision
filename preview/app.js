@@ -1,5 +1,6 @@
 import {datasetsPage, releasesPage} from './datasets.js';
 import {researchPage} from './research.js';
+import {tracePage} from './trace.js';
 import {$, api, busy, cameraPanel, esc, fmt, guide, icon, notify,
         picker, ready, setupCamera, state} from './ui.js';
 import {capturePage, recordingPage} from './capture.js';
@@ -105,6 +106,8 @@ async function route() {
   try {
     if (name === 'training' && !id) {
       page = researchPage(main);
+    } else if (name === 'compare' || (name === 'reports' && id === 'create') || name === 'models') {
+      page = tracePage(main, name, id);
     } else if (name === 'datasets' && id === 'releases') {
       page = releasesPage(main);
     } else if (name === 'datasets' && (!id || id === 'sources')) {

@@ -11,6 +11,7 @@ export function researchPage(main) {
     '<label>Seed<input id="research-seed" type="number" min="0" max="100" value="3"></label>' +
     '<label>Scale<input id="research-scale" type="number" min="0" max="100" value="4"></label>' +
     '<button id="research-start">Run Guild check</button><p id="research-error" role="alert"></p>' +
+    '<a href="#compare">Open linked research records</a>' +
     '</section><section class="panel stack"><h2>Research jobs</h2><div id="research-jobs"></div>' +
     '<p class="help">Training recipes and TensorBoard charts arrive in Step 8.4.</p></section></div>';
   const el = id => main.querySelector('#research-' + id);

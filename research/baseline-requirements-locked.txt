@@ -1,0 +1,4 @@
+# Step 7 standalone baseline runtime on M1, Python 3.14.8.
+chess==1.11.2
+numpy==2.5.5
+opencv-python-headless==5.1.0.95

@@ -90,7 +90,8 @@ export function releasesPage(main) {
     '<label>Position corrections for a child release, JSON sample ID to corrected FEN<textarea id="release-corrections" rows="3" placeholder="{}"></textarea></label>' +
     '<fieldset><legend>Registered synthetic sources</legend><div id="release-sources"></div></fieldset>' +
     '<button id="release-check">Check split and labels</button><p id="release-status" role="status"></p>' +
-    '<h3>Existing releases</h3><ul id="release-existing"></ul></section>' +
+    '<h3>Existing releases</h3><ul id="release-existing"></ul>' +
+    '<a href="#compare">View linked experiments, runs and reports</a></section>' +
     '<section class="panel stack"><h2>Draft checks</h2><div id="release-draft">' +
     'Choose sources and run the checks before freezing.</div></section></div>';
   const el = id => main.querySelector('#release-' + id);
