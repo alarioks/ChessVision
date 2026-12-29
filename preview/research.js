@@ -54,5 +54,6 @@ export function researchPage(main) {
     finally {if(alive)el('start').disabled=false;}
   };
   refresh();
-  return {destroy(){alive=false;}};
+  const heartbeat = setInterval(refresh, 15000);
+  return {destroy(){alive=false;clearInterval(heartbeat);}};
 }

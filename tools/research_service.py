@@ -79,7 +79,18 @@ def run(request):
            str((ENV/'bin/guild').resolve()), 'run', 'infrastructure:smoke',
            'seed=' + str(seed), 'scale=' + str(scale), '-y', '--no-gpus']
     subprocess.run(cmd, check=True, capture_output=True, text=True, timeout=20)
-    data = dict(id=key, operation='smoke', seed=seed, scale=scale)
+    release = request.get('release')
+    sampling = request.get('sampling')
+    if release is not None:
+        if not isinstance(release, str) or not re.fullmatch(r'[a-z0-9][a-z0-9_-]{0,79}', release):
+            raise ValueError('Invalid dataset release ID')
+        if not Path('data/releases', release + '.dvc').is_file():
+            raise ValueError('Unknown dataset release')
+    if sampling is not None and (not isinstance(sampling, dict) or set(sampling) != {'train_real','train_synthetic'} or
+                                 any(type(v) not in (int,float) or not 0 <= v <= 1 for v in sampling.values())):
+        raise ValueError('Invalid sampling weights')
+    data = dict(id=key, operation='smoke', seed=seed, scale=scale,
+                dataset_release=release, sampling=sampling)
     path = ROOT/'jobs'/(key+'.json')
     path.write_text(json.dumps(data, sort_keys=True) + '\n')
     return record(key)

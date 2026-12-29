@@ -166,6 +166,21 @@ def freeze(name, synthetic, fingerprint, parent=None, include_real=True, correct
     rows, report = draft(synthetic, parent, include_real, corrections)
     if report["manifest_hash"] != fingerprint:
         raise ValueError("Draft changed. Inspect again")
+    for source in report["sources"]:
+        if source["id"] == "physical-pilot-v1":
+            expected = source["manifest_sha256"]
+            if digest(PILOT / "manifest.csv") != expected:
+                raise ValueError("Physical manifest changed")
+            continue
+        folder = SOURCES / source["id"]
+        with (nullcontext(folder) if folder.is_dir() else restored(folder)) as local:
+            if digest(local / "source.json") != source["index_sha256"]:
+                raise ValueError("Source index changed")
+            catalog = library.read(local / "source.json")
+            for sample in catalog["samples"]:
+                image = local / "images" / sample["file"]
+                if digest(image) != sample["sha256"]:
+                    raise ValueError("Source image changed")
     if parent is not None and not (isinstance(parent, str) and RELEASE_ID.fullmatch(parent)
                                     and Path(str(ROOT / parent) + ".dvc").exists()):
         raise ValueError("Unknown parent release")
