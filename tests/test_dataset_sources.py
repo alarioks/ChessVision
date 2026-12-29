@@ -57,3 +57,12 @@ def test_filter_reasons_and_missing_pose(package):
         "Unmapped piece class","Image checksum mismatch","Source marked sample uncertain","Duplicate image"]
     with pytest.raises(ValueError, match="changed"):
         ds.handle(dict(action="register",kind="synthetic",key="pilot",fingerprint="stale"))
+
+
+def test_same_image_in_two_splits_refuses_import(package):
+    path = package / "source.json"
+    data = json.loads(path.read_text())
+    data["samples"].append(dict(data["samples"][0], id="copy", split="test"))
+    path.write_text(json.dumps(data))
+    with pytest.raises(ds.ConflictingSource, match="conflicting split"):
+        ds.synthetic("pilot")

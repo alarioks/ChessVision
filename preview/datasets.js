@@ -19,7 +19,7 @@ export function datasetsPage(main) {
     return data;
   }
   function controls() {
-    kind.disabled=source.disabled=loading;
+    kind.disabled=source.disabled=loading || !options;
     el('inspect').disabled=loading || !source.value;
     for (const b of preview.querySelectorAll('button, select')) b.disabled=loading;
   }
@@ -44,7 +44,7 @@ export function datasetsPage(main) {
     return work(async()=>{
       const d=await request('registered',{key,index}); if(!alive) return;
       message.textContent='Registered on M1 · '+d.samples+' samples';
-      preview.innerHTML='<h2>'+esc(d.metadata.name)+'</h2><p>'+esc(d.sample.id)+' · '+esc(d.sample.split)+'</p><img style="max-width:100%" alt="Registered board preview"><code>'+esc(d.sample.placement)+'</code><label>Sample <select></select></label>';
+      preview.innerHTML='<h2>'+esc(d.metadata.name)+'</h2><p>'+esc(d.sample.id)+' · '+esc(d.sample.split)+'</p><img class="dataset-board" alt="Registered board preview"><code>'+esc(d.sample.placement)+'</code><label>Sample <select></select></label>';
       preview.querySelector('img').src='data:image/jpeg;base64,'+d.preview;
       const select=preview.querySelector('select');
       for(let i=0;i<d.samples;i++) select.add(new Option(String(i+1),String(i)));
@@ -57,7 +57,7 @@ export function datasetsPage(main) {
       message.textContent=d.samples+' usable samples · '+d.rejected_count+' rejected';
       const row=d.sample;
       preview.innerHTML='<h2>'+esc(d.metadata.name)+'</h2><p>'+esc(d.metadata.origin)+' · '+esc(d.metadata.version)+' · '+esc(d.metadata.license)+'</p>' +
-        '<img style="max-width:100%" alt="Selected board and available square labels"><p>'+esc(row.id)+' · '+esc(row.split)+'</p><code>'+esc(row.placement)+'</code>' +
+        '<img class="dataset-board" alt="Selected board and available square labels"><p>'+esc(row.id)+' · '+esc(row.split)+'</p><code>'+esc(row.placement)+'</code>' +
         '<p>Flat crops '+(row.flat_crop?'available':'unavailable')+' · Projected crops '+(row.projected_crop?'available':'unavailable')+'</p>'+
         '<label>Preview sample <select></select></label><details><summary>Class counts and rejected samples</summary><pre></pre></details><button class="primary">Register and verify on M1</button>';
       preview.querySelector('img').src='data:image/jpeg;base64,'+d.preview;

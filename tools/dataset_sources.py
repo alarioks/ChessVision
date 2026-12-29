@@ -75,6 +75,10 @@ def position(row):
     return board.board_fen()
 
 
+class ConflictingSource(ValueError):
+    """Conflicting evidence makes choosing either row unsafe."""
+
+
 def synthetic(key):
     folder = INBOX / key
     data = json.loads(safe(folder, "source.json").read_text())
@@ -113,12 +117,14 @@ def synthetic(key):
                     raise ValueError("Invalid board corners")
             if digest in images:
                 if images[digest] != (split, fen, corners):
-                    raise ValueError("Conflicting annotations for duplicate image")
+                    raise ConflictingSource("Duplicate image has conflicting split, placement or corners")
                 raise ValueError("Duplicate image")
             images[digest] = (split,fen,corners)
             rows.append(dict(id=identity, file=str(path.relative_to(folder)), sha256=digest,
                              split=split, placement=fen, corners=corners, camera=r.get("camera"),
                              flat_crop=bool(corners), projected_crop=False))
+        except ConflictingSource:
+            raise
         except (ValueError, TypeError, KeyError, OSError) as e:
             rejected.append(dict(index=i, reason=str(e)))
     return folder, meta, rows, rejected
@@ -267,7 +273,8 @@ def import_source(request, kind, key, prepared):
         if library.read(dest/"source.json")!=content:
             raise ValueError("Existing source differs; preserve it for inspection")
         pointer=str(dest)+".dvc"
-        subprocess.run(["dvc","add",str(dest)],check=True,stdout=subprocess.DEVNULL)
+        if not Path(pointer).exists():
+            subprocess.run(["dvc","add",str(dest)],check=True,stdout=subprocess.DEVNULL)
         subprocess.run(["dvc","push","-r","m1",pointer],check=True,stdout=subprocess.DEVNULL)
         with recordings.restored(dest) as restored:
             if storage.inventory(restored)!=storage.inventory(dest):

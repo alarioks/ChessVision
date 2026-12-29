@@ -97,3 +97,6 @@ h2 { font-size:clamp(21px,1.78vw,26px) }
   .workspace-tabs { gap:.12rem .6rem }
   .workspace-tabs a { font-size:.95rem }
 }
+
+.dataset-board { display: block; width: 100%; max-width: 480px; height: auto; }
+#ds-preview code, #ds-registered button { overflow-wrap: anywhere; }
