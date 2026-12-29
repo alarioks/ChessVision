@@ -1,0 +1,6 @@
+outs:
+- md5: a9126999752b3a25551a1ad6e1a9a877.dir
+  size: 7463007503
+  nfiles: 4890
+  hash: md5
+  path: synthetic-chesscog-osf-train-val-test-all-61ce7205e55ba922
