@@ -39,3 +39,13 @@ The split and DVC release pointers are committed in Git: `physical-pilot-v1`, `r
 [The 50 selected frame IDs, FENs and image hashes](visual_audit_50.csv) include all seven starts, all 14 castling frames, all three en passant frames, all three promotions and 23 ordinary positions. The camera board and the recorded position were compared side by side for every selected frame. No visible mismatch was found in this sample. Piece shape, shadow and perspective can still make a particular class hard to distinguish in a single image.
 
 The refreshed `check_session.py` run covered all 406 accepted physical frames across all seven sessions. It found no missing expected move square, skipped position, missing photo or uncertain board geometry. It retained 368 extra changed-square findings and one uncertain lighting fit as **detector diagnostics**, plus seven reminders that the starting board was checked during capture. Those diagnostics do not by themselves indicate a wrong label. The 50-frame visual audit includes every starting position. No issue requiring a sync review remained. This does not certify the 356 frames outside the visual sample against physical ground truth.
+
+| Session suffix | Frames checked | Extra-square diagnostics | Lighting diagnostics | Sync-review blockers |
+| --- | ---: | ---: | ---: | ---: |
+| `c25580cc` | 51 | 48 | 0 | 0 |
+| `ca5dbcfb` | 51 | 49 | 1 | 0 |
+| `1bd3d206` | 71 | 63 | 0 | 0 |
+| `08d10e2a` | 61 | 56 | 0 | 0 |
+| `3386332a` | 66 | 57 | 0 | 0 |
+| `9232fccc` | 44 | 37 | 0 | 0 |
+| `26054190` | 62 | 58 | 0 | 0 |
