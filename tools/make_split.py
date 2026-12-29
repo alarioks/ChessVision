@@ -112,7 +112,7 @@ def check(rows):
 
 
 def draft(synthetic, parent=None, include_real=True, corrections=None):
-    if not isinstance(synthetic, list) or len(synthetic) != len(set(synthetic)):
+    if type(include_real) is not bool or not isinstance(synthetic, list) or len(synthetic) != len(set(synthetic)):
         raise ValueError("Choose each source once")
     rows, refs = inputs(synthetic, include_real)
     if not rows:
@@ -130,7 +130,7 @@ def draft(synthetic, parent=None, include_real=True, corrections=None):
         raise ValueError("Unknown correction sample")
     report = check(rows)
     report["sources"] = refs
-    report["manifest_hash"] = library.digest(rows)
+    report["manifest_hash"] = library.digest([rows, refs])
     report["source_ids"] = synthetic
     report["include_real"] = include_real
     report["corrections"] = corrections
