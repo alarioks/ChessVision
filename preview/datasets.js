@@ -79,3 +79,72 @@ export function datasetsPage(main) {
   work(async()=>{ options=await request('list'); if(!alive)return; choices(); registered(); message.textContent=options.free_gib+' GiB available on M1'; });
   return {destroy(){alive=false;}};
 }
+
+export function releasesPage(main) {
+  main.innerHTML = tabs('Datasets', [['datasets', 'Sources'], ['datasets/labels', 'Labels & splits'],
+    ['datasets/releases', 'Releases']], 'datasets/releases') +
+    '<div class="split"><section class="panel stack"><h2>New release</h2>' +
+    '<label>Release ID<input id="release-name" value="real-chesscog-v1"></label>' +
+    '<fieldset><legend>Registered synthetic sources</legend><div id="release-sources"></div></fieldset>' +
+    '<button id="release-check">Check split and labels</button><p id="release-status" role="status"></p>' +
+    '<h3>Existing releases</h3><ul id="release-existing"></ul></section>' +
+    '<section class="panel stack"><h2>Draft checks</h2><div id="release-draft">' +
+    'Choose sources and run the checks before freezing.</div></section></div>';
+  const el = id => main.querySelector('#release-' + id);
+  let draft, busy = false, alive = true;
+  async function send(action, data = {}) {
+    const response = await fetch('/dataset-sources', {method: 'POST',
+      headers: {'Content-Type': 'application/json'}, body: JSON.stringify({action, ...data})});
+    const result = await response.json();
+    if (!response.ok || result.error) throw Error(result.error || 'M1 request failed');
+    return result;
+  }
+  const selected = () => Array.from(el('sources').querySelectorAll('input:checked'), x => x.value);
+  function status(message) { if (alive) el('status').textContent = message; }
+  async function run(fn) {
+    if (busy) return;
+    busy = true;
+    el('check').disabled = true;
+    try { await fn(); } catch (e) { status(e.message); }
+    finally { busy = false; if (alive) el('check').disabled = false; }
+  }
+  run(async () => {
+    const catalog = await send('release-list');
+    if (!alive) return;
+    el('sources').innerHTML = catalog.synthetic.map(id =>
+      '<label class="choice"><input type="checkbox" value="' + esc(id) + '">' + esc(id) + '</label>').join('') ||
+      '<p>No synthetic source registered yet.</p>';
+    el('existing').innerHTML = catalog.releases.map(id => '<li>' + esc(id) + '</li>').join('');
+    el('sources').onchange = () => { draft = null; el('draft').textContent = 'Run checks for this selection.'; };
+    status('Select sources or create a real-only release.');
+  });
+  el('check').onclick = () => run(async () => {
+    status('Checking source versions, labels and splits on M1…');
+    const sources = selected();
+    const result = await send('release-draft', {synthetic: sources});
+    if (!alive) return;
+    draft = result;
+    const box = el('draft');
+    box.innerHTML = '<p>' + Object.entries(result.samples).map(([k,v]) => esc(k) + ' ' + v).join(' · ') +
+      '</p><p>' + result.sources.length + ' versioned sources · ' + result.missing_labels +
+      ' missing labels · ' + result.duplicate_images + ' repeated image hashes</p>' +
+      '<p>Release metadata estimate ' + Math.ceil(result.storage_bytes / 1024) + ' KiB</p>' +
+      '<p>' + result.pilot_gaps.map(esc).join(' · ') +
+      '</p><details><summary>Class counts and pinned sources</summary><pre></pre></details>' +
+      '<button class="primary" id="release-freeze">Freeze in M1 DVC</button>';
+    box.querySelector('pre').textContent = JSON.stringify({classes: result.classes, sources: result.sources}, null, 2);
+    el('freeze').onclick = () => run(async () => {
+      const name = el('name').value.trim();
+      if (!confirm('Freeze release ' + name + ' with these source versions and splits?')) return;
+      status('Publishing and verifying DVC restore…');
+      const frozen = await send('release-freeze',
+        {name, synthetic: sources, fingerprint: draft.manifest_hash});
+      if (!alive) return;
+      el('existing').insertAdjacentHTML('beforeend', '<li>' + esc(frozen.id) + '</li>');
+      el('freeze').disabled = true;
+      status('Verified M1 release ' + frozen.id);
+    });
+    status('Checks passed. Review the draft, then freeze.');
+  });
+  return {destroy() { alive = false; }};
+}

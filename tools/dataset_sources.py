@@ -191,6 +191,16 @@ def preview(folder, row):
 
 def handle(request):
     action = request["action"]
+    if action in ("release-list", "release-draft", "release-freeze"):
+        from tools import make_split
+        if action == "release-list":
+            return dict(releases=[p.stem for p in make_split.ROOT.glob("*.dvc")],
+                        synthetic=[p.stem for p in make_split.SOURCES.glob("synthetic-*.dvc")])
+        selected = request.get("synthetic", [])
+        if action == "release-draft":
+            return make_split.draft(selected)[1]
+        return make_split.freeze(request.get("name"), selected, request.get("fingerprint"),
+                                 request.get("parent"))
     if action == "registered":
         name = request.get("key")
         if not isinstance(name,str) or not re.fullmatch(r"(physical|synthetic)-[a-z0-9_-]+-[0-9a-f]{16}",name):
