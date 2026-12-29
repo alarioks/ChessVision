@@ -1,7 +1,7 @@
 - model: infrastructure
   operations:
     smoke:
-      main: research/smoke.py
+      main: smoke.py
       flags:
         seed:
           default: 1
