@@ -1,0 +1,6 @@
+outs:
+- md5: 1c50fea823025c430d0050513bd81d19.dir
+  size: 73632
+  nfiles: 4
+  hash: md5
+  path: synthetic-orientation-capture-v1-f7ac658252aab35f
