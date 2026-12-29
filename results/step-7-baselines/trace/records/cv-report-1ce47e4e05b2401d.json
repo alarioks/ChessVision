@@ -1,0 +1,31 @@
+{
+  "code_revision": "9ac991f1168d9060856ea133e01ac59663a6f08d",
+  "created_at": "2026-12-29T20:18:05.500111+00:00",
+  "fields": {
+    "conclusion": "Development baseline only: the occupancy threshold was chosen on the evaluated validation frames. Colour fails frequently for white pieces on light squares. No physical final test or piece-type score is claimed.",
+    "evaluations": [
+      {
+        "id": "cv-eval-1eeae66240537db3",
+        "sha256": "86ebeb28d016b5292808c533ddf1e878056ec75a2856f1e689cbd0c97795b87c"
+      },
+      {
+        "id": "cv-eval-bebb5eaa592863d1",
+        "sha256": "1ff8074111d351ef8ca8e9182595334a3320b2be044008608c77e0d0de314ff9"
+      }
+    ],
+    "generator_revision": "9ac991f1168d9060856ea133e01ac59663a6f08d",
+    "outputs": {
+      "report.md": "3c41a28f5825dc1add0a943e72e3c50a86e8978304b262b5db7fbe293acba5be"
+    }
+  },
+  "id": "cv-report-1ce47e4e05b2401d",
+  "kind": "report",
+  "links": [
+    "cv-eval-1eeae66240537db3",
+    "cv-eval-bebb5eaa592863d1",
+    "cv-report-d4241bea3e8f494c"
+  ],
+  "parent": "cv-report-d4241bea3e8f494c",
+  "schema_version": 1,
+  "status": "complete"
+}
