@@ -323,7 +323,8 @@ def test_workspace_navigation_and_session_routes(rig):
             while studio.job["state"] == "running" and time.monotonic() < deadline:
                 time.sleep(0.02)
             detail = json.loads(http(path)[1])
-            assert detail["sync"]["rows"][0]["issues"] == ["Verify starting position"]
+            assert detail["sync"]["rows"][0]["issues"] == []
+            assert detail["sync"]["rows"][0]["diagnostics"] == ["Verify starting position"]
             decision = dict(row=0, choice="retain", note="Inspected setup", version=detail["sync_version"])
             assert http(path + "/review", decision)[0] == 202
             assert http(path + "/review", decision)[0] == 400
