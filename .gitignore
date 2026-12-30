@@ -21,10 +21,9 @@ tmp/
 !/runs/**/
 !/runs/**/*.dvc
 !/runs/**/.gitignore
-/models/**
-!/models/**/
-!/models/**/*.dvc
-!/models/**/.gitignore
+/models/runs/
+/models/checkpoints/
+models/.ipynb_checkpoints/
 /checkpoints/
 /.storage/
 /papers/
