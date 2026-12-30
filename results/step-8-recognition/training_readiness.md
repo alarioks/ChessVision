@@ -1,5 +1,8 @@
 # Step 8 training handoff
 
+> Historical handoff. The PyTorch training code and commands described below
+> were removed. See `models/README.md` for the current TensorFlow workflow.
+
 The first standalone M1 training path is prepared. The frozen
 `physical-pilot-v1` release contains 300 training frames (19,200 squares)
 and 106 validation frames (6,784 squares) from separate physical plays.

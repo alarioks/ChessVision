@@ -86,7 +86,7 @@ Open [Experiments](http://localhost:8096/#experiments) to search historical capt
 
 Study and compare published methods, then test each design decision against recorded evidence. See the [literature comparison](literature/matrix.md). Split by recording session or game before cropping or augmentation. Use validation for choices and reserve a final held-out test set. Distinguish reference models from the Pi deployment model, and measure inference latency and memory on the Pi. Record data identity, code revision, configuration, environment and evaluation results for each experiment.
 
-OpenCV handles image geometry and pixel comparisons; python-chess supplies chess rules and PGN; PyTorch supports model training. Models must be evaluated for the board, pieces and lighting conditions covered by the data.
+OpenCV handles image geometry and pixel comparisons; python-chess supplies chess rules and PGN; TensorFlow supports the notebook training workflow. Models must be evaluated for the board, pieces and lighting conditions covered by the data.
 
 Model research code and notebooks live in [models](models/README.md). Training
 and dataset storage run on M1, and model deployment targets the Pi.
