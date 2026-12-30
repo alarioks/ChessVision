@@ -6,6 +6,13 @@ From the project root on your Mac, run
 sh preview/workspace.sh
 ```
 
+At startup choose **1 (local network)** or **2 (Tailscale)**. To skip the menu,
+use `sh preview/workspace.sh --local` or `sh preview/workspace.sh --tailscale`.
+Local mode uses `cv-pi-lan` and `cv-m1-lan`; Tailscale mode uses `cv-pi` and
+`cv-m1`. The publisher receives the same Pi route so its reverse SSH connection
+uses the selected network too. Local mode is the right choice while at home if
+the Tailscale route is unavailable.
+
 Open [ChessVision](http://localhost:8096). Leave the tunnel terminal open. If an existing tunnel is already working, the command reuses it. The sidebar holds the navigation and **Guide**. On a narrow screen open the menu at the top left. Capture, confirmation and local review work with M1 offline. Connect M1 for historical results, reanalysis and publication.
 
 ## Find a tool
