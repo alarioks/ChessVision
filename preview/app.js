@@ -1,6 +1,3 @@
-import {datasetsPage, releasesPage} from './datasets.js';
-import {researchPage} from './research.js';
-import {tracePage} from './trace.js';
 import {$, api, busy, cameraPanel, esc, fmt, guide, icon, notify,
         picker, ready, setupCamera, state} from './ui.js';
 import {capturePage, recordingPage} from './capture.js';
@@ -8,7 +5,7 @@ import {experimentPage} from './review.js';
 import {archivePage} from './archive.js';
 import {catalogPage, recentExperiments} from './catalog.js';
 import {trashedPage} from './manage.js';
-import {boardPage, initNavigation, isPlanned, markSection, plannedPage, reportTabs} from './workspace.js';
+import {initNavigation, markSection} from './workspace.js';
 import {collectPage} from './collect.js';
 
 const main = $('#main');
@@ -31,6 +28,11 @@ function livePage() {
       <button type="button" class="wide" id="reference">${icon('scan')}Set reference</button>
       <p class="help" id="reason" hidden></p>
     </aside></div>
+    <section class="panel"><h2>Game recording pipeline</h2>
+      <p>Camera, board alignment, motion and change candidates are shown above.</p>
+      <p>Model inference, move tracking and PGN export are not connected yet.</p>
+      <a href="#deployment">Model deployment</a>
+    </section>
     <div class="row subhead"><h2>Recent experiments</h2><a href="#experiments">View all ${icon('arrow')}</a></div>
     <section id="list"></section>`;
   const list = $('#list');
@@ -104,18 +106,11 @@ async function route() {
   showStatus(state.live);
   main.innerHTML = '<p role="status">Opening workspace…</p>';
   try {
-    if (name === 'training' && !id) {
-      page = researchPage(main);
-    } else if (name === 'compare' || (name === 'reports' && id === 'create') || name === 'models') {
-      page = tracePage(main, name, id);
-    } else if (name === 'datasets' && id === 'releases') {
-      page = releasesPage(main);
-    } else if (name === 'datasets' && (!id || id === 'sources')) {
-      page = datasetsPage(main);
-    } else if (isPlanned(name, id)) {
-      page = plannedPage(main, name, id);
-    } else if (name === 'board') {
-      page = boardPage(main);
+    if (name === 'deployment') {
+      main.innerHTML = '<div class="heading"><h1>Deployment</h1></div>' +
+        '<section class="panel"><p>Model selection and deployment are being prepared.</p>' +
+        '<p>Train and manage your model files on M1. The app does not load them yet.</p></section>';
+      page = {};
     } else if (name === 'collect') {
       if (!id && busy(state.live) && state.live.job.kind === 'guided') {
         return location.replace('#collect/' + state.live.job.id);
@@ -149,8 +144,8 @@ async function route() {
       if (generation !== routing) return;
       const trash = name === 'trash';
       main.innerHTML = (trash ? '<a class="back" href="#experiments">Back to experiments</a><div class="heading"><h1>Trash</h1></div>' :
-        name === 'reports' ? reportTabs() : heading('Experiments')) + '<section id="list"></section>';
-      page = catalogPage(library, trash, name === 'reports');
+        heading('Experiments')) + '<section id="list"></section>';
+      page = catalogPage(library, trash);
     }
     document.title = 'ChessVision · ' + $('h1', main).textContent;
     page.update?.(state.live);

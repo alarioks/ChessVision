@@ -311,7 +311,7 @@ export function archivePage(main, meta, tab, id, reload) {
   const replay = tab === 'replay' && meta.replay;
   const home = !reading && !replay;
   const study = meta.group === 'reports';
-  const back = home ? (study ? '#reports' : '#experiments') : base(meta);
+  const back = home ? '#experiments' : base(meta);
   main.innerHTML = `<a href="${back}" class="back">${icon('back')}${home ? (study ? 'Reports' : 'Experiments') : 'All results'}</a>
     <div class="row heading archive-title"><h1>${esc(meta.name)}</h1><div class="actions">
       ${home ? manageButton(meta) : ''}

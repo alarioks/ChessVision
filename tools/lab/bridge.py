@@ -231,27 +231,6 @@ def manage(key, request):
 
 def respond(request, source, sink):
     op = request["op"]
-    if op == "research":
-        result = subprocess.run([sys.executable, "-m", "tools.research_service"],
-                                input=json.dumps(request), capture_output=True, text=True, timeout=30)
-        if not result.stdout.strip():
-            raise ValueError("M1 research worker unavailable")
-        return send(sink, json.loads(result.stdout.splitlines()[-1]))
-    if op == "trace":
-        executable = os.environ.get("CHESSVISION_DATASET_PYTHON", sys.executable)
-        result = subprocess.run([executable, "-m", "tools.research_trace"],
-                                input=json.dumps(request), capture_output=True, text=True, timeout=30)
-        if not result.stdout.strip():
-            raise ValueError("M1 research catalog unavailable")
-        return send(sink, json.loads(result.stdout.splitlines()[-1]))
-    if op == "dataset-source":
-        executable = os.environ.get("CHESSVISION_DATASET_PYTHON", sys.executable)
-        result = subprocess.run([executable, "-m", "tools.dataset_sources"], input=json.dumps(request),
-                                capture_output=True, text=True, timeout=900)
-        if not result.stdout.strip():
-            raise ValueError("Dataset worker unavailable. Check the M1 vision environment.")
-        reply = json.loads(result.stdout.splitlines()[-1])
-        return send(sink, reply)
     if op == "list":
         return send(sink, catalog.entries())
     key = catalog.checked(request["id"])
