@@ -11,6 +11,7 @@ import threading
 from urllib.parse import parse_qs, urlsplit
 
 from chessvision.squares import warp
+from chessvision.live_models import MAX_MODEL_BYTES
 from tools.lab import analysis, archive, bridge, catalog, games, library, protocols
 from tools.lab.studio import Busy, jpeg
 from tools.plot_motion import load_lock
@@ -19,7 +20,7 @@ from tools.plot_motion import load_lock
 WEB = Path(__file__).resolve().parents[2] / "preview"
 ASSETS = {"": "live.html", "lab.css": "lab.css", "app.js": "app.js",
           "workspace.css": "workspace.css", "workspace.js": "workspace.js",
-          "collect.css": "collect.css", "collect.js": "collect.js", "replay.js": "replay.js",
+          "collect.css": "collect.css", "collect.js": "collect.js", "replay.js": "replay.js", "game.js": "game.js", "deployment.js": "deployment.js",
           "ui.js": "ui.js", "review.js": "review.js", "capture.js": "capture.js",
           "player.js": "player.js", "results.js": "results.js", "archive.js": "archive.js",
           "catalog.js": "catalog.js", "manage.js": "manage.js"}
@@ -56,6 +57,16 @@ class Handler(BaseHTTPRequestHandler):
 
     def get(self, path):
         studio = self.server.studio
+        if path == "game":
+            return self.json(studio.game.status())
+        if path == "game/pgn":
+            return self.send(studio.game.pgn().encode(), "application/x-chess-pgn; charset=utf-8",
+                             download="chessvision-game.pgn")
+        if path == "deployment":
+            return self.json({"active": studio.models.status(), "versions": studio.models.versions()})
+        if path == "deployment/m1":
+            with bridge.connect({"op": "model-list"}, timeout=30) as stream:
+                return self.json(bridge.receive(stream))
         if path in ASSETS:
             asset = WEB / ASSETS[path]
             return self.send(asset.read_bytes(), TYPES[asset.suffix])
@@ -133,6 +144,25 @@ class Handler(BaseHTTPRequestHandler):
     def post(self, path):
         if self.headers.get("Origin") != "http://" + self.headers.get("Host", ""):
             return self.json({"error": "Use the local ChessVision page to make changes."}, 403)
+        if path == "deployment/upload":
+            if self.server.studio.automatic:
+                raise Busy("Turn off automatic recognition before changing a model.")
+            if (self.server.studio.status().get("job") or {}).get("state") == "running":
+                raise Busy("Wait for the current capture or analysis to finish.")
+            if self.headers.get_content_type() != "application/octet-stream" or self.headers.get("Transfer-Encoding"):
+                raise ValueError("Choose an ONNX model.")
+            size = int(self.headers.get("Content-Length", "0"))
+            if not 0 < size <= MAX_MODEL_BYTES:
+                raise ValueError("Model file must be up to 64 MiB.")
+            params = parse_qs(urlsplit(self.path).query)
+            config = {key: params.get(key, [""])[0] for key in ("role", "name", "layout", "normalization", "crop", "output")}
+            config.update(width=int(params.get("width", [0])[0]), height=int(params.get("height", [0])[0]))
+            data = self.rfile.read(size)
+            if len(data) != size:
+                raise ValueError("Model upload was interrupted.")
+            result = self.server.studio.models.install(config, data)
+            self.server.studio.game.invalidate()
+            return self.json(result)
         if (self.headers.get_content_type() != "application/json" or self.headers.get("Transfer-Encoding")
                 or not 0 < int(self.headers.get("Content-Length", "0")) <= 65536):
             raise ValueError("Expected a small JSON request.")
@@ -140,6 +170,24 @@ class Handler(BaseHTTPRequestHandler):
         if not isinstance(body, dict):
             raise ValueError("Expected an object.")
         studio = self.server.studio
+        if path == "deployment/import":
+            if studio.automatic:
+                raise Busy("Turn off automatic recognition before changing a model.")
+            with bridge.connect({"op": "model-file", "path": body.get("path")}, timeout=120) as stream:
+                _, data = bridge.receive(stream, binary=True)
+            result = studio.models.install(body.get("config", {}), data)
+            studio.game.invalidate()
+            return self.json(result)
+        if path == "game/automatic":
+            return self.json(studio.set_automatic(body.get("enabled")))
+        if path == "deployment/activate":
+            if studio.automatic:
+                raise Busy("Turn off automatic recognition before changing a model.")
+            result = studio.models.activate(body.get("role"), body.get("sha256"))
+            studio.game.invalidate()
+            return self.json(result)
+        if path.startswith("game/") and path.count("/") == 1:
+            return self.json(studio.game.action(path.split("/")[1], body))
         if path == "sessions":
             return self.json(studio.guided.start(body), 202)
         if path.startswith("sessions/") and path.count("/") == 2:

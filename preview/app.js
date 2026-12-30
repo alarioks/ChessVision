@@ -7,6 +7,8 @@ import {catalogPage, recentExperiments} from './catalog.js';
 import {trashedPage} from './manage.js';
 import {initNavigation, markSection} from './workspace.js';
 import {collectPage} from './collect.js';
+import {gamePanel, setupGame} from './game.js';
+import {deploymentPage} from './deployment.js';
 
 const main = $('#main');
 let page, routing = 0, pending = false, currentView = '';
@@ -17,21 +19,18 @@ function heading(title) {
 }
 
 function livePage() {
-  main.innerHTML = heading('Live inspection') + `<div class="split">
+  main.innerHTML = `<div class="row heading"><div><small>CHESSVISION</small><h1>Live game</h1></div>
+    <a class="button" href="#deployment">${icon('upload')} Models</a></div><div class="live-columns">
     ${cameraPanel()}
-    <aside class="panel checks">
-      <div class="panel-title"><h2>Board checks</h2>
+    ${gamePanel()}</div>
+    <section class="panel checks pipeline-panel">
+      <div class="panel-title"><h2>Pipeline status</h2>
         <button class="plain" id="checks-help" aria-label="Explain board checks">${icon('help')}</button></div>
-      <dl>${[['scan','Markers'],['motion','Motion'],['target','Alignment'],['sun','Lighting'],['pulse','Edge activity']]
+      <dl>${[['scan','Markers'],['motion','Motion'],['target','Alignment'],['sun','Lighting'],['pulse','Edge activity'],['chip','Recognition'],['knight','Game tracking'],['file','PGN']]
         .map(([symbol,label]) => `<div><dt>${icon(symbol)}${label}</dt><dd id="check-${symbol}">—</dd></div>`).join('')}</dl>
-      <h2>Changed squares</h2><p id="changes"></p>
-      <button type="button" class="wide" id="reference">${icon('scan')}Set reference</button>
+      <div class="pipeline-bottom"><div><strong>Change candidates</strong><p id="changes"></p></div>
+      <button type="button" id="reference">${icon('scan')}Set reference</button></div>
       <p class="help" id="reason" hidden></p>
-    </aside></div>
-    <section class="panel"><h2>Game recording pipeline</h2>
-      <p>Camera, board alignment, motion and change candidates are shown above.</p>
-      <p>Model inference, move tracking and PGN export are not connected yet.</p>
-      <a href="#deployment">Model deployment</a>
     </section>
     <div class="row subhead"><h2>Recent experiments</h2><a href="#experiments">View all ${icon('arrow')}</a></div>
     <section id="list"></section>`;
@@ -46,11 +45,17 @@ function livePage() {
     }
   }).catch(error => { if (!list.childElementCount) list.textContent = error.message; });
   const camera = setupCamera();
+  const game = setupGame();
   $('#checks-help').onclick = guide;
-  $('#reference').onclick = () => picker(state.controls, async empty => {
-    await api('reference', {empty});
-    state.controls = empty;
-  }, true);
+  $('#reference').onclick = () => {
+    if (['active', 'paused'].includes(state.live.game?.state)) {
+      if (confirm('Does the physical board match the recorded position?')) api('reference', {known_game:true})
+        .catch(e => notify(e.message, true));
+    } else picker(state.controls, async empty => {
+      await api('reference', {empty});
+      state.controls = empty;
+    }, true);
+  };
   function check(key, value, level = '') {
     const target = $('#check-' + key);
     target.textContent = value;
@@ -58,6 +63,7 @@ function livePage() {
   }
   return {destroy: camera.destroy, update(s) {
     camera.update(s);
+    game.update(s.game, s);
     const ok = s.fresh && !s.recording;
     const markers = ok ? s.markers?.length : undefined;
     const missing = !ok || markers !== 4;
@@ -71,6 +77,11 @@ function livePage() {
           !ok || s.lighting_ok == null ? 'numeric' : s.lighting_ok ? 'good' : 'warn');
     check('pulse', !ok || s.edge_score == null ? none : (s.edge_warning ? 'High · ' : 'Low · ') + fmt(s.edge_score),
           s.edge_warning ? 'warn' : 'numeric');
+    check('chip', !s.automatic ? 'Off' : s.recognition?.state || 'Waiting',
+          s.recognition?.state === 'error' || s.recognition?.state === 'uncertain' ? 'warn' : '');
+    check('knight', s.game?.state === 'active' ? (s.automatic ? 'Automatic' : 'Manual') :
+          s.game?.state === 'paused' ? 'Paused' : 'Waiting');
+    check('file', s.game?.state && s.game.state !== 'idle' ? 'Saved on Pi' : 'No game');
     $('#changes').textContent = !ok || missing || (s.reference && !s.candidates) ? s.state :
       !s.reference ? 'Set a clear reference to compare the board as you move pieces.' :
       s.candidates.length ? s.candidates.join('  ·  ') : 'No squares above the change threshold.';
@@ -107,10 +118,7 @@ async function route() {
   main.innerHTML = '<p role="status">Opening workspace…</p>';
   try {
     if (name === 'deployment') {
-      main.innerHTML = '<div class="heading"><h1>Deployment</h1></div>' +
-        '<section class="panel"><p>Model selection and deployment are being prepared.</p>' +
-        '<p>Train and manage your model files on M1. The app does not load them yet.</p></section>';
-      page = {};
+      page = deploymentPage(main);
     } else if (name === 'collect') {
       if (!id && busy(state.live) && state.live.job.kind === 'guided') {
         return location.replace('#collect/' + state.live.job.id);

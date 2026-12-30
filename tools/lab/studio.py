@@ -12,9 +12,16 @@ import threading
 import time
 
 import cv2
+import chess
+import numpy as np
 
 from tools import check_session, record_still, storage
 from tools.lab import analysis, archive, bridge, games, library, protocols, publisher, reanalysis
+from chessvision.live_game import LiveGame
+from chessvision.live_models import LiveModels
+from chessvision.change import References, compare_squares
+from chessvision.recognition import predict_board
+from chessvision.squares import all_squares
 from tools.lab.guided import Guided
 
 
@@ -44,12 +51,73 @@ class Studio:
         self.live = {"state": "Starting camera"}
         self.pictures = {}
         self.guided = Guided(self)
+        self.game = LiveGame()
+        self.models = LiveModels()
+        self.recognition = {"state": "waiting", "reason": "Select models to enable automatic recognition."}
+        self.automatic = False
+        self.inspect_running = False
+        self.inspect_at = 0.0
+        self.motion_generation = 0
 
     def status(self):
         with self.lock:
             return dict(self.live, job=self.job.copy() if self.job else None,
                         fresh=time.time() - self.live.get("updated_at", 0) < 3,
-                        publisher=publisher.available(), free=shutil.disk_usage(".").free)
+                        publisher=publisher.available(), free=shutil.disk_usage(".").free,
+                        game=self.game.status(), models=self.models.status(),
+                        recognition=dict(self.recognition), automatic=self.automatic)
+
+    def set_automatic(self, enabled):
+        if type(enabled) is not bool:
+            raise ValueError("Choose whether automatic recognition is enabled.")
+        with self.lock:
+            selected = self.models.status()
+            if enabled and not (selected["visibility"] and (selected["all13"] or
+                                     (selected["occupancy"] and selected["piece"]))):
+                raise ValueError("Select a visibility model and either all13 or occupancy plus piece models.")
+            self.automatic = enabled
+            self.game.invalidate()
+            self.recognition = {"state": "waiting", "reason": "Checking the recorded position." if enabled
+                                else "Automatic recognition is off."}
+            return {"enabled": enabled}
+
+    def _inspect(self, frame, timestamp, game, motion_generation):
+        try:
+            probabilities, readable, board, markers = predict_board(frame, self.models)
+            with self.lock:
+                if (not self.automatic or self.motion_generation != motion_generation or
+                        not self.live.get("still") or not self.live.get("reference") or
+                        not self.live.get("lighting_ok") or
+                        time.time() - self.live.get("updated_at", 0) > 3):
+                    self.game.cancel_pending()
+                    self.recognition = {"state": "waiting", "reason": "The scene changed during inspection."}
+                    return
+                def lighting_check(before, after):
+                    if self.pipeline.reference is None:
+                        return False
+                    empty_both = [square for square in chess.SQUARES
+                                  if not before.piece_at(square) and not after.piece_at(square)]
+                    if len({(square // 8 + square % 8) % 2 for square in empty_both}) < 2:
+                        return False
+                    measurement = compare_squares(self.pipeline.reference.squares,
+                                                  all_squares(board), empty_both)
+                    return bool(measurement["lighting_ok"])
+                result = self.game.observe(probabilities, readable, timestamp,
+                                           game["fen"], game["generation"], lighting_check)
+                self.recognition = result
+                if result["state"] == "accepted":
+                    position = chess.Board(self.game.status()["fen"])
+                    self.pipeline.reference = References(all_squares(board))
+                    self.pipeline.empty = [square for square in chess.SQUARES if not position.piece_at(square)]
+                    self.pipeline.corners = np.vstack([markers[i] for i in sorted(markers)]).copy()
+        except Exception as exc:
+            logging.exception("Live model inspection failed")
+            with self.lock:
+                self.game.cancel_pending()
+                self.recognition = {"state": "error", "reason": str(exc)[:240] or "Model inference failed."}
+        finally:
+            with self.lock:
+                self.inspect_running = False
 
     def idle(self):
         if self.managing or (self.job and self.job["state"] == "running"):
@@ -115,7 +183,17 @@ class Studio:
                     self.stop_capture.clear()
                     key = payload["id"]
                 else:
-                    payload = protocols.empty_indices(body.get("empty"))
+                    if body.get("known_game") is True:
+                        game = self.game.status()
+                        if game["state"] not in ("active", "paused"):
+                            raise ValueError("Start a game before using its empty squares.")
+                        position = chess.Board(game["fen"])
+                        payload = [square for square in chess.SQUARES if not position.piece_at(square)]
+                        if len({(square // 8 + square % 8) % 2 for square in payload}) < 2:
+                            raise ValueError("Choose known empty squares of both colours.")
+                    else:
+                        payload = protocols.empty_indices(body.get("empty"))
+                    self.game.invalidate()
             else:
                 meta = library.describe(key, detail=True)
                 if meta["trashed"]:
@@ -253,7 +331,8 @@ class Studio:
 
     def preview(self, frame, controls=None):
         start = time.monotonic()
-        status, board = self.pipeline.update(frame, start, controls)
+        with self.lock:
+            status, board = self.pipeline.update(frame, start, controls)
         pictures = {"camera": jpeg(frame, (960, 540))}
         if board is not None:
             pictures["board"] = jpeg(board, (720, 720))
@@ -261,6 +340,20 @@ class Studio:
             self.live = dict(status, processing_ms=(time.monotonic() - start) * 1000,
                              updated_at=time.time(), has_board=board is not None)
             self.pictures = pictures
+            if (not status.get("still") or len(status.get("markers", [])) != 4 or
+                    not status.get("reference") or not status.get("lighting_ok")):
+                self.motion_generation += 1
+                self.game.cancel_pending()
+            game = self.game.status()
+            if (self.automatic and game["state"] == "active" and status.get("still")
+                    and status.get("reference") and status.get("lighting_ok") is True
+                    and (not self.job or self.job["state"] != "running")
+                    and not self.inspect_running and start - self.inspect_at >= 3):
+                self.inspect_running = True
+                self.inspect_at = start
+                threading.Thread(target=self._inspect,
+                                 args=(frame.copy(), start, game, self.motion_generation),
+                                 daemon=True).start()
         return status
 
     def capture(self, camera, setup):

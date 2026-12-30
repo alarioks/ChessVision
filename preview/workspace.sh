@@ -31,7 +31,7 @@ fi
 
 echo "Using $mode SSH for Pi and M1."
 ssh -o ConnectTimeout=8 "$pi" 'cd ~/ChessVision && sh preview/live.sh'
-if ! ssh -o BatchMode=yes -o ConnectTimeout=5 "$m1" "cd ~/ChessVision && CHESSVISION_PI_SSH_HOST=$pi sh preview/publisher.sh restart"; then
+if ! ssh -o BatchMode=yes -o ConnectTimeout=5 "$m1" "cd ~/ChessVision && sh preview/publisher.sh restart"; then
     echo "M1 unavailable. Capture, review and analysis still work. Run this command again to connect M1." >&2
 fi
 echo "Open http://localhost:8096"

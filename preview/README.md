@@ -9,27 +9,52 @@ sh preview/workspace.sh
 At startup choose **1 (local network)** or **2 (Tailscale)**. To skip the menu,
 use `sh preview/workspace.sh --local` or `sh preview/workspace.sh --tailscale`.
 Local mode uses `cv-pi-lan` and `cv-m1-lan`; Tailscale mode uses `cv-pi` and
-`cv-m1`. The publisher receives the same Pi route so its reverse SSH connection
-uses the selected network too. Local mode is the right choice while at home if
-the Tailscale route is unavailable.
+`cv-m1`. The M1 publisher uses its own `cv-pi` SSH configuration for the
+connection from M1 to Pi.
 
 Open [ChessVision](http://localhost:8096). Leave the tunnel terminal open. If an existing tunnel is already working, the command reuses it. The sidebar holds the navigation and **Guide**. On a narrow screen open the menu at the top left. Capture, confirmation and local review work with M1 offline. Connect M1 for historical results, reanalysis and publication.
+
+## Record a live game
+
+1. Set the physical board to the standard starting position. Enter the player
+   names, confirm the starting position and select **Start game**. The digital
+   board shows the trusted record.
+2. **Set reference** captures a clear view and uses squares empty in the recorded
+   position as lighting controls. The physical board must match the record.
+3. With no models selected, enter legal moves manually using SAN (`Nf3`) or
+   UCI (`g1f3`). The app rejects illegal moves. Pause, resume, undo and finish
+   are available. A PGN is saved after each change in `data/live-game/games/`,
+   and **Download PGN** retrieves the current game.
+4. **Deployment** accepts ONNX models from this computer or from `models/`,
+   `runs/` and Guild runs on M1. Specify the task, crop, input layout and
+   preprocessing used for training. The app checks input and output shapes and
+   keeps earlier versions on the Pi for selection. Keras models must be exported
+   to ONNX first. The automatic path requires a visibility model and either an
+   all13 model or an occupancy model plus a piece model.
+5. After selecting models, start the game, set the reference and explicitly
+   enable automatic recognition. The app compares the full board against legal
+   positions and waits for two clear agreeing frames. It verifies lighting using
+   squares empty before and after the candidate. Uncertainty holds the record.
+
+Model scores, visibility detection, confidence thresholds and live performance
+still require testing with the operator's trained models and real games.
+Automatic results are experimental until those checks are complete. Manual
+moves are marked in the PGN.
 
 ## Find a tool
 
 | Area | What you can do |
 |---|---|
 | Workspace | Inspect the Pi feed under **Live inspection**. Follow a PGN in **Collect**. Use **Experiments** for timed clips, analysis, the M1 catalog and Trash. |
-| Research | Read saved studies in **Reports**. The other pages describe dataset releases, Guild AI training and searches, TensorBoard, comparisons and versioned models. |
-| On the Pi | Verify the current dimensions and alignment under **Board setup**. Game tracking and model deployment have dedicated pages for later stages. |
+| Deployment | Add, select and reselect ONNX model versions for the Pi. |
 
-A clock marks a planned section. You can open its tabs to see which step adds each tool. The URLs are bookmarkable. The same page will gain working controls when its backend is ready.
+Training and research use the operator's notebooks and Guild View on M1.
 
 ## Record a guided game
 
 If the board or camera shifts, leave the pieces on their current squares and choose **Relock board** between captures. From a paused session use **Relock board and resume**. Show all four markers and hold still for 30 camera frames. Each accepted photo keeps the alignment used when it was taken.
 
-1. Open [Board setup](http://localhost:8096/#board). Match the physical board to its measurements. The playing area excludes the border. In **Live inspection → Aligned board** check that a1 is at bottom left. Hold the board and camera fixed throughout one session.
+1. Match the physical board to the configured measurements. The playing area excludes the border. In **Live inspection → Aligned board** check that a1 is at bottom left. Hold the board and camera fixed throughout one session.
 2. Open [Collect → Guided replay](http://localhost:8096/#collect). Start with **train_01** in daylight. Set up the standard starting position. See the [six-game guide](../results/step-6-data/pilot_games.md) for the full order and special moves. Each game already has a lighting assignment and split. A ply is one player's move.
 3. Set the session name, camera position and chess set. Leave **Photos per position** at one for the first check. Two or three photos form a burst with about a second between photos. Keep your hands clear throughout the burst.
 4. Confirm setup and choose **Lock board**. The Pi takes 30 observations, saves the calibration and camera settings, and resets the old live reference. Check any highlighted middle-rank warnings. The check compares square centres with other squares of the same colour. It can miss a piece or flag a shadow.
