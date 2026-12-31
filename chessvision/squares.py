@@ -3,7 +3,7 @@
 import cv2
 import numpy as np
 
-from chessvision.config import BORDER_PX, KING_HEIGHT_MM, SQUARE_MM, SQUARE_PX, WARP_SIZE
+from chessvision.config import BORDER_PX, KING_HEIGHT_MM, SQUARE_MM, SQUARE_PX, WARP_SIZE, square_box_px
 
 
 def warp(image: np.ndarray, H: np.ndarray) -> np.ndarray:
@@ -21,6 +21,23 @@ def all_squares(warped: np.ndarray) -> np.ndarray:
     rows = board.reshape(8, SQUARE_PX, 8, SQUARE_PX, 3)
     tiles = rows.transpose(0, 2, 1, 3, 4)  # board row, file, pixel row, pixel column, BGR
     return tiles[::-1].reshape(64, SQUARE_PX, SQUARE_PX, 3)
+
+
+def tight_crop_transforms(H, out_w=96, out_h=128):
+    """Map each board-plane square directly from the camera into a tight crop."""
+    if min(out_w, out_h) < 2:
+        raise ValueError("Crop dimensions must each be at least two pixels")
+    H = np.asarray(H, dtype=np.float64)
+    if H.shape != (3, 3):
+        raise ValueError("H must be a 3 x 3 camera-to-board homography")
+    matrices = []
+    destination = np.float32([[0, 0], [out_w, 0], [out_w, out_h], [0, out_h]])
+    for square in range(64):
+        left, top, right, bottom = square_box_px(square)
+        source = np.float32([[left, top], [right, top], [right, bottom], [left, bottom]])
+        board_to_crop = cv2.getPerspectiveTransform(source, destination)
+        matrices.append(board_to_crop @ H)
+    return np.stack(matrices)
 
 
 def projected_boxes(rvec, tvec, K, dist):

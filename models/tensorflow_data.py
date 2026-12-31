@@ -9,7 +9,7 @@ import cv2
 import numpy as np
 import tensorflow as tf
 
-from chessvision.squares import box_crop, box_crop_transforms
+from chessvision.squares import box_crop, box_crop_transforms, tight_crop_transforms
 from chessvision.labels import labels_for_fen
 
 
@@ -41,6 +41,7 @@ def physical_dataset(
     release="data/releases/physical-pilot-v1",
     split="train",
     task="occupancy",
+    crop_method="box3d",
     size=(96, 128),
     batch_size=32,
     augment=False,
@@ -53,11 +54,13 @@ def physical_dataset(
     Images have shape (height, width, 3). Labels are integers for occupancy
     (0 empty, 1 occupied) or all13 (see CLASSES). For piece, occupied
     squares return labels keyed by type (0–5) and colour (0 white, 1 black).
-    Crops use box3d, just like the previous PyTorch pilot.
+    Crops use box3d by default; tight uses only the target board-plane square.
     `size` is (width, height).
     """
     if split not in ("train", "val", "test") or task not in ("occupancy", "piece", "all13"):
         raise ValueError("Unsupported split or task.")
+    if crop_method not in ("box3d", "tight"):
+        raise ValueError("crop_method must be box3d or tight.")
     if augment and split != "train":
         raise ValueError("Augmentation is only allowed for training.")
     if normalization not in ("zero_one", "imagenet"):
@@ -120,10 +123,12 @@ def physical_dataset(
             if key not in transforms:
                 geometry = _geometry(row["geometry_ref"])
                 camera = json.loads((ROOT / "data/sessions" / row["session"] / "intrinsics.json").read_text())
-                transforms[key] = (
-                    box_crop_transforms(geometry["rvec"], geometry["tvec"], camera["K"], camera["dist"], width, height),
-                    camera["image_size"],
-                )
+                if crop_method == "box3d":
+                    matrices = box_crop_transforms(geometry["rvec"], geometry["tvec"],
+                                                   camera["K"], camera["dist"], width, height)
+                else:
+                    matrices = tight_crop_transforms(geometry["H"], width, height)
+                transforms[key] = (matrices, camera["image_size"])
             matrix, dimensions = transforms[key]
             if list(frame.shape[:2][::-1]) != dimensions:
                 raise ValueError(f"Image dimensions disagree with calibration: {row['sample_id']}")
@@ -158,7 +163,7 @@ def physical_dataset(
     dataset = dataset.batch(batch_size)
     summary = dict(release=str(release), split=split, task=task, photos=len(rows),
                    samples=len(items), class_counts=counts, size=list(size),
-                   crop_method="box3d", normalization=normalization, augment=augment,
+                   crop_method=crop_method, normalization=normalization, augment=augment,
                    batch_size=batch_size, seed=seed,
                    manifest_sha256=meta["hashes"]["manifest.csv"],
                    split_sha256=meta["hashes"]["split.json"])

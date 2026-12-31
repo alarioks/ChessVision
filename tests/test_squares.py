@@ -3,7 +3,7 @@ import numpy as np
 
 from chessvision.board import compute_homography, detect_markers
 from chessvision.config import WARP_SIZE, square_box_px
-from chessvision.squares import all_squares, warp
+from chessvision.squares import all_squares, box_crop, tight_crop_transforms, warp
 from tests.synthetic import make_synthetic_view
 
 
@@ -23,6 +23,19 @@ def test_every_crop_matches_its_square_pixel_for_pixel():
     for index, crop in enumerate(all_squares(board)):
         left, top, right, bottom = square_box_px(index)
         np.testing.assert_array_equal(crop, board[top:bottom, left:right])
+
+
+def test_tight_crop_transform_selects_only_the_target_square():
+    image = np.zeros((WARP_SIZE, WARP_SIZE, 3), dtype=np.uint8)
+    for square in range(64):
+        left, top, right, bottom = square_box_px(square)
+        image[top:bottom, left:right] = square + 1
+    transforms = tight_crop_transforms(np.eye(3))
+    assert transforms.shape == (64, 3, 3)
+    for square in range(64):
+        crop = box_crop(image, transforms, square)
+        assert crop.shape == (128, 96, 3)
+        assert np.all(crop[2:-2, 2:-2] == square + 1)
 
 
 def test_upright_crops_contain_the_box_at_multiple_angles():

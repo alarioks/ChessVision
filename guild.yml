@@ -5,3 +5,49 @@
       flags-import: off
       sourcecode:
         - models
+      flags:
+        random_seed:
+          default: 7
+          nb-replace: 'random_seed\s*=\s*(\d+)'
+        batch_size:
+          default: 32
+          nb-replace: 'batch_size\s*=\s*(\d+)'
+        head_epochs:
+          default: 2
+          nb-replace: 'head_epochs\s*=\s*(\d+)'
+        head_learning_rate:
+          default: 0.001
+          nb-replace: 'head_learning_rate\s*=\s*([0-9.eE+-]+)'
+        fine_epochs:
+          default: 3
+          nb-replace: 'fine_epochs\s*=\s*(\d+)'
+        fine_learning_rate:
+          default: 0.00001
+          nb-replace: 'fine_learning_rate\s*=\s*([0-9.eE+-]+)'
+
+- model: occupancy-tight
+  operations:
+    train:
+      notebook: models/occupancy_v2.ipynb
+      flags-import: off
+      sourcecode:
+        - models
+      flags:
+        random_seed:
+          default: 7
+          nb-replace: 'random_seed\s*=\s*(\d+)'
+        batch_size:
+          default: 32
+          nb-replace: 'batch_size\s*=\s*(\d+)'
+        head_epochs:
+          default: 2
+          nb-replace: 'head_epochs\s*=\s*(\d+)'
+        head_learning_rate:
+          default: 0.001
+          nb-replace: 'head_learning_rate\s*=\s*([0-9.eE+-]+)'
+        fine_epochs:
+          default: 3
+          nb-replace: 'fine_epochs\s*=\s*(\d+)'
+        fine_learning_rate:
+          default: 0.00001
+          nb-replace: 'fine_learning_rate\s*=\s*([0-9.eE+-]+)'
