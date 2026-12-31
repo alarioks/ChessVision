@@ -31,7 +31,7 @@ export function gamePanel() {
       <span class="game-turn" id="game-turn">White to move</span></div>
     <div class="game-content">
       <div class="chessboard" id="game-board" role="grid" aria-label="Recorded chess position"></div>
-      <div class="game-moves"><h3>Moves</h3><ol id="game-moves"></ol><p id="game-empty" class="help">Moves will appear here.</p></div>
+      <div class="game-moves"><h3>PGN moves</h3><ol id="game-moves"></ol><p id="game-empty" class="help">Moves will appear here.</p></div>
     </div>
     <p id="game-note" class="game-note">Select models for automatic recognition. Manual moves are available.</p>
     <form id="game-start" class="game-start">

@@ -28,6 +28,9 @@ class Pipeline:
         status = {'state': 'Waiting for four markers', 'reference': self.reference is not None}
         markers = detect_markers(frame)
         status['markers'] = sorted(markers)
+        # Each marker has four (x, y) corners in camera-image pixels.
+        status['marker_positions'] = {str(i): np.asarray(markers[i]).round(1).tolist()
+                                      for i in sorted(markers)}
         if len(markers) != 4:
             self.motion.update(None, stamp)
             if controls is not None:

@@ -3,7 +3,7 @@ import {$, api, busy, cameraPanel, esc, fmt, guide, icon, notify,
 import {capturePage, recordingPage} from './capture.js';
 import {experimentPage} from './review.js';
 import {archivePage} from './archive.js';
-import {catalogPage, recentExperiments} from './catalog.js';
+import {catalogPage} from './catalog.js';
 import {trashedPage} from './manage.js';
 import {initNavigation, markSection} from './workspace.js';
 import {collectPage} from './collect.js';
@@ -22,7 +22,10 @@ function livePage() {
   main.innerHTML = `<div class="row heading"><div><small>CHESSVISION</small><h1>Live game</h1></div>
     <a class="button" href="#deployment">${icon('upload')} Models</a></div><div class="live-columns">
     ${cameraPanel()}
-    ${gamePanel()}</div>
+    <section class="panel marker-panel"><h2>Marker positions</h2>
+      <p class="help">Camera pixels, updated with the live feed.</p>
+      <pre id="marker-positions">{}</pre></section></div>
+    ${gamePanel()}
     <section class="panel checks pipeline-panel">
       <div class="panel-title"><h2>Pipeline status</h2>
         <button class="plain" id="checks-help" aria-label="Explain board checks">${icon('help')}</button></div>
@@ -31,19 +34,7 @@ function livePage() {
       <div class="pipeline-bottom"><div><strong>Change candidates</strong><p id="changes"></p></div>
       <button type="button" id="reference">${icon('scan')}Set reference</button></div>
       <p class="help" id="reason" hidden></p>
-    </section>
-    <div class="row subhead"><h2>Recent experiments</h2><a href="#experiments">View all ${icon('arrow')}</a></div>
-    <section id="list"></section>`;
-  const list = $('#list');
-  list.innerHTML = '<p class="help">Checking saved experiments…</p>';
-  api('experiments?quick=1').then(async library => {
-    if (!list.isConnected) return;
-    list.innerHTML = recentExperiments(library);
-    if (library.m1.checking) {
-      const latest = await api('experiments');
-      if (list.isConnected) list.innerHTML = recentExperiments(latest);
-    }
-  }).catch(error => { if (!list.childElementCount) list.textContent = error.message; });
+    </section>`;
   const camera = setupCamera();
   const game = setupGame();
   $('#checks-help').onclick = guide;
@@ -65,6 +56,7 @@ function livePage() {
     camera.update(s);
     game.update(s.game, s);
     const ok = s.fresh && !s.recording;
+    $('#marker-positions').textContent = JSON.stringify(ok ? (s.marker_positions || {}) : {}, null, 2);
     const markers = ok ? s.markers?.length : undefined;
     const missing = !ok || markers !== 4;
     check('scan', markers == null ? '—' : markers + ' of 4', missing ? 'warn' : 'good');
