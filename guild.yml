@@ -1,0 +1,7 @@
+- model: occupancy
+  operations:
+    train:
+      notebook: models/occupancy_v1.ipynb
+      flags-import: off
+      sourcecode:
+        - models
