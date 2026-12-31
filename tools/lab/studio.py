@@ -12,9 +12,17 @@ import threading
 import time
 
 import cv2
+import chess
+import numpy as np
 
-from tools import record_still, storage
-from tools.lab import analysis, archive, bridge, library, protocols, publisher, reanalysis
+from tools import check_session, record_still, storage
+from tools.lab import analysis, archive, bridge, games, library, protocols, publisher, reanalysis
+from chessvision.live_game import LiveGame
+from chessvision.live_models import LiveModels
+from chessvision.change import References, compare_squares
+from chessvision.recognition import predict_board
+from chessvision.squares import all_squares
+from tools.lab.guided import Guided
 
 
 class Busy(RuntimeError):
@@ -42,12 +50,74 @@ class Studio:
         self.managing = False
         self.live = {"state": "Starting camera"}
         self.pictures = {}
+        self.guided = Guided(self)
+        self.game = LiveGame()
+        self.models = LiveModels()
+        self.recognition = {"state": "waiting", "reason": "Select models to enable automatic recognition."}
+        self.automatic = False
+        self.inspect_running = False
+        self.inspect_at = 0.0
+        self.motion_generation = 0
 
     def status(self):
         with self.lock:
             return dict(self.live, job=self.job.copy() if self.job else None,
                         fresh=time.time() - self.live.get("updated_at", 0) < 3,
-                        publisher=publisher.available(), free=shutil.disk_usage(".").free)
+                        publisher=publisher.available(), free=shutil.disk_usage(".").free,
+                        game=self.game.status(), models=self.models.status(),
+                        recognition=dict(self.recognition), automatic=self.automatic)
+
+    def set_automatic(self, enabled):
+        if type(enabled) is not bool:
+            raise ValueError("Choose whether automatic recognition is enabled.")
+        with self.lock:
+            selected = self.models.status()
+            if enabled and not (selected["visibility"] and (selected["all13"] or
+                                     (selected["occupancy"] and selected["piece"]))):
+                raise ValueError("Select a visibility model and either all13 or occupancy plus piece models.")
+            self.automatic = enabled
+            self.game.invalidate()
+            self.recognition = {"state": "waiting", "reason": "Checking the recorded position." if enabled
+                                else "Automatic recognition is off."}
+            return {"enabled": enabled}
+
+    def _inspect(self, frame, timestamp, game, motion_generation):
+        try:
+            probabilities, readable, board, markers = predict_board(frame, self.models)
+            with self.lock:
+                if (not self.automatic or self.motion_generation != motion_generation or
+                        not self.live.get("still") or not self.live.get("reference") or
+                        not self.live.get("lighting_ok") or
+                        time.time() - self.live.get("updated_at", 0) > 3):
+                    self.game.cancel_pending()
+                    self.recognition = {"state": "waiting", "reason": "The scene changed during inspection."}
+                    return
+                def lighting_check(before, after):
+                    if self.pipeline.reference is None:
+                        return False
+                    empty_both = [square for square in chess.SQUARES
+                                  if not before.piece_at(square) and not after.piece_at(square)]
+                    if len({(square // 8 + square % 8) % 2 for square in empty_both}) < 2:
+                        return False
+                    measurement = compare_squares(self.pipeline.reference.squares,
+                                                  all_squares(board), empty_both)
+                    return bool(measurement["lighting_ok"])
+                result = self.game.observe(probabilities, readable, timestamp,
+                                           game["fen"], game["generation"], lighting_check)
+                self.recognition = result
+                if result["state"] == "accepted":
+                    position = chess.Board(self.game.status()["fen"])
+                    self.pipeline.reference = References(all_squares(board))
+                    self.pipeline.empty = [square for square in chess.SQUARES if not position.piece_at(square)]
+                    self.pipeline.corners = np.vstack([markers[i] for i in sorted(markers)]).copy()
+        except Exception as exc:
+            logging.exception("Live model inspection failed")
+            with self.lock:
+                self.game.cancel_pending()
+                self.recognition = {"state": "error", "reason": str(exc)[:240] or "Model inference failed."}
+        finally:
+            with self.lock:
+                self.inspect_running = False
 
     def idle(self):
         if self.managing or (self.job and self.job["state"] == "running"):
@@ -85,6 +155,20 @@ class Studio:
                 if not self.status()["fresh"]:
                     raise ValueError("The camera is already reconnecting. Wait for the feed to return.")
                 payload = None
+            elif kind in ("session-sync", "session-review"):
+                session = games.Session.load(key)
+                if kind == "session-review":
+                    return check_session.review(session, body)
+                meta, payload = session.meta, session
+            elif kind in ("session-publish", "session-remove"):
+                session = games.Session.load(key)
+                meta = session.meta
+                if not meta["complete"] or body.get("confirm") != key:
+                    raise ValueError("Confirm the finished session first.")
+                if kind == "session-remove" and not games.receipt_path(key).is_file():
+                    raise ValueError("Verify this session on M1 before removing the Pi copy.")
+                session.check_files()
+                payload = None
             elif kind in ("reference", "capture"):
                 live = self.status()
                 if (not live["fresh"] or not live.get("still") or len(live.get("markers", [])) != 4
@@ -99,7 +183,17 @@ class Studio:
                     self.stop_capture.clear()
                     key = payload["id"]
                 else:
-                    payload = protocols.empty_indices(body.get("empty"))
+                    if body.get("known_game") is True:
+                        game = self.game.status()
+                        if game["state"] not in ("active", "paused"):
+                            raise ValueError("Start a game before using its empty squares.")
+                        position = chess.Board(game["fen"])
+                        payload = [square for square in chess.SQUARES if not position.piece_at(square)]
+                        if len({(square // 8 + square % 8) % 2 for square in payload}) < 2:
+                            raise ValueError("Choose known empty squares of both colours.")
+                    else:
+                        payload = protocols.empty_indices(body.get("empty"))
+                    self.game.invalidate()
             else:
                 meta = library.describe(key, detail=True)
                 if meta["trashed"]:
@@ -160,13 +254,18 @@ class Studio:
 
     def execute(self, kind, meta, payload):
         try:
-            if kind == "replay":
+            if kind == "session-sync":
+                check_session.run(payload, self.progress)
+                self.finish("Sync check saved.")
+            elif kind == "replay":
                 version = reanalysis.run(meta, payload, self.progress, self.stop_replay)
                 archive.invalidate()
                 self.finish("New results saved on M1.", version=version)
             elif kind == "analyze":
                 version = analysis.analyze(meta, payload, self.progress)
                 self.finish("Analysis saved.", version=version)
+            elif kind in ("session-publish", "session-remove"):
+                self.archive_session(kind, meta)
             else:
                 self.archive(kind, meta)
         except reanalysis.Cancelled:
@@ -174,6 +273,28 @@ class Studio:
         except Exception as exc:
             logging.exception("Experiment job failed")
             self.finish(str(exc) or "Operation failed. Retry from the experiment.", "failed")
+
+    def archive_session(self, kind, meta):
+        key = meta["id"]
+        source = library.session(key)
+        receipt = games.receipt_path(key)
+        self.progress("Checking the guided session", 0, 4)
+        digest = library.digest(storage.inventory(source))
+        if kind == "session-remove":
+            verified = library.read(receipt)
+            if verified.get("raw") != digest or not verified.get("verified_at"):
+                raise ValueError("Session changed since verification. Kept the Pi copy.")
+            shutil.rmtree(source)
+            library.save(receipt, dict(verified, released_at=games.now()))
+            self.finish("Pi copy removed. The verified session is on M1.")
+            return
+        reply = publisher.exchange(dict(op="publish-session", id=key, name=meta["name"], raw=digest),
+                                   self.progress)
+        if reply.get("raw") != digest:
+            raise ValueError("Archive mismatch. Kept the Pi copy.")
+        library.save(receipt, dict(reply, summary=games.summary(meta), verified_at=games.now()))
+        archive.invalidate()
+        self.finish("Guided session verified with a fresh DVC restore on M1.")
 
     def archive(self, kind, meta):
         key, receipt = meta["id"], meta["receipt"]
@@ -210,7 +331,8 @@ class Studio:
 
     def preview(self, frame, controls=None):
         start = time.monotonic()
-        status, board = self.pipeline.update(frame, start, controls)
+        with self.lock:
+            status, board = self.pipeline.update(frame, start, controls)
         pictures = {"camera": jpeg(frame, (960, 540))}
         if board is not None:
             pictures["board"] = jpeg(board, (720, 720))
@@ -218,6 +340,20 @@ class Studio:
             self.live = dict(status, processing_ms=(time.monotonic() - start) * 1000,
                              updated_at=time.time(), has_board=board is not None)
             self.pictures = pictures
+            if (not status.get("still") or len(status.get("markers", [])) != 4 or
+                    not status.get("reference") or not status.get("lighting_ok")):
+                self.motion_generation += 1
+                self.game.cancel_pending()
+            game = self.game.status()
+            if (self.automatic and game["state"] == "active" and status.get("still")
+                    and status.get("reference") and status.get("lighting_ok") is True
+                    and (not self.job or self.job["state"] != "running")
+                    and not self.inspect_running and start - self.inspect_at >= 3):
+                self.inspect_running = True
+                self.inspect_at = start
+                threading.Thread(target=self._inspect,
+                                 args=(frame.copy(), start, game, self.motion_generation),
+                                 daemon=True).start()
         return status
 
     def capture(self, camera, setup):
@@ -270,6 +406,14 @@ class Studio:
                                 self.progress(self.live["state"], 0, 1)
                             refreshing = True
                             break  # Close the old camera before reopening and locking the controls.
+                        if kind == "guided":
+                            try:
+                                self.guided.begin(camera, payload)
+                            except Exception as exc:
+                                logging.exception("Guided setup stopped")
+                                with self.lock:
+                                    self.guided.close(str(exc), "failed")
+                            continue
                         if kind == "capture":
                             try:
                                 self.capture(camera, payload)
@@ -278,7 +422,9 @@ class Studio:
                                 self.finish(str(exc), "failed")
                             continue
                         started = time.monotonic()
-                        status = self.preview(camera.capture(), payload)
+                        frame = camera.capture()
+                        status = self.preview(frame, payload)
+                        self.guided.sample(frame, status)
                         if refreshing:
                             refreshing = False
                             self.finish("Camera reset. Set a new live reference when the board settles.")
@@ -295,8 +441,11 @@ class Studio:
                     self.live = {"state": "Camera unavailable. Close any other camera app. Retrying…"}
                     self.pictures = {}
                     if (self.job and self.job["state"] == "running"
-                            and self.job["kind"] in ("reference", "capture", "refresh")):
+                            and self.job["kind"] in ("reference", "capture", "refresh", "guided")):
                         if not self.commands.empty():
                             self.commands.get_nowait()
-                        self.finish("The camera was disconnected. Check it and try again.", "failed")
+                        if self.guided.active():
+                            self.guided.close("Camera disconnected. Saved sessions can be resumed.", "failed")
+                        else:
+                            self.finish("The camera was disconnected. Check it and try again.", "failed")
                 self.shutdown.wait(3)

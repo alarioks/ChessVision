@@ -1,0 +1,150 @@
+.collection, .replay-grid {
+  display:grid; gap:var(--gap); align-items:start;
+  grid-template-columns:minmax(0,1.49fr) minmax(345px,1fr);
+}
+.collection { grid-template-rows:auto 1fr }
+#session-form { grid-area:1/2/3/3; padding:clamp(16px,1.3vw,22px); gap:1.18rem }
+#session-form .help, #assignment { margin-top:.43rem }
+#session-form .choice { font-weight:490; font-size:.94rem }
+#session-form input:not([type=checkbox]),#session-form select { min-height:2.58rem }
+#session-form details { font-size:.9rem; color:var(--muted) }
+#session-form details summary { font-weight:550; font-size:.9rem }
+#session-form details label { margin-top:.6rem }
+#session-form .primary { min-height:2.82rem }
+.guided-feed { border:1px solid var(--rule); border-radius:var(--radius); background:white; min-width:0 }
+.guided-feed .media { border-radius:0 }
+.guided-feed .media:not(.expanded):not(:fullscreen) :is(.expand,.live) { display:none }
+.guided-feed .media.expanded { z-index:11 }
+.feed-head, .feed-stats, .feed-stats>span { display:flex; align-items:center }
+.feed-head { gap:.68rem; padding:.86rem .83rem; flex-wrap:wrap }
+.feed-head h2 { flex:1; white-space:nowrap }
+.feed-head .segments { padding:0; background:white; border-radius:8px }
+.feed-head .segments button { font-size:.89rem; color:var(--ink); font-weight:490; padding-inline:.92rem; min-height:2.1rem }
+.feed-head .segments [aria-pressed=true] { color:white; background:var(--teal); box-shadow:none }
+.feed-head .icon-btn { width:1.95rem }
+.feed-head .icon-btn .icon { width:1.48rem; height:1.48rem }
+.feed-stats { padding:1rem 0; font-size:.94rem; line-height:1.45 }
+.feed-stats>span { flex:1; justify-content:center; gap:.85rem; text-align:center }
+.feed-stats>span+span { border-left:1px solid var(--rule) }
+.feed-stats>span:first-child { flex:1.22 }
+.feed-stats .icon { width:1.39rem; height:1.39rem; stroke-width:1.68 }
+.order { margin-top:.42rem }
+.order h2 { font-size:1.36rem; margin-bottom:.75rem }
+.order .help,.sessions-note { margin-top:1rem }
+.game-row {
+  display:grid; grid-template-columns:1fr 1fr 3.6rem; width:100%; padding:.58rem 1.3rem;
+  text-align:left; gap:.4rem; border:0; border-radius:0; justify-items:start;
+}
+button.game-row { font-size:.98rem; font-weight:460; border-top:1px solid var(--rule) }
+button.game-row:hover { background:#f0f9f6 }
+button.game-row:focus-visible { outline-offset:-4px }
+button.game-row[aria-pressed=true] span:first-child { color:var(--teal); font-weight:660 }
+.replay-heading { flex-wrap:wrap; margin-bottom:1rem }
+.replay-heading h1 { font-size:clamp(26px,2.3vw,36px) }
+.replay-input,.replay-output { display:flex; flex-direction:column; gap:1rem; min-width:0 }
+#move-cue { grid-area:cue; display:flex; align-items:center; flex-wrap:wrap; gap:.7rem 1.3rem; padding:1rem 1.2rem }
+#move-cue h2 { font-size:clamp(26px,2.3vw,36px); color:var(--teal) }
+#move-cue p { flex:1 1 15rem; font-weight:560 }
+#target { grid-area:target; padding:.68rem 1rem }
+#target .position { max-width:clamp(214px,35vh,390px) }
+#target .position details { border:0; margin:.3rem 0 0; padding:0; text-align:center }
+#instructions { grid-area:actions; gap:.82rem; padding:1rem 1.2rem }
+#instructions:has(#lock-progress) { grid-area:target }
+#instructions h2 { font-size:1.18rem }
+#instructions:has(#correct) { display:grid; grid-template-columns:1fr 1fr }
+#instructions:has(#correct)>:not(button) { grid-column:1 / -1 }
+#instructions:has(#correct) .replay-tools { justify-content:flex-end }
+#instructions:has(#correct) .replay-tools button { padding:0; min-height:1.55rem; border:none; color:var(--teal) }
+#instructions .choice { font-weight:510 }
+#capture-hint { color:var(--muted); font-size:.94rem }
+.replay-tools { gap:.65rem }
+.replay-tools button { flex:1; font-size:.94rem }
+#move-list { margin-top:var(--gap) }
+#move-list ol { margin-top:.65rem }
+#move-list li { padding:.27rem .42rem; font-size:.95rem }
+#move-list li[aria-current] { color:var(--dark); background:var(--mint) }
+#move-list b { display:inline-block; min-width:6rem }
+#photos { grid-area:photos; min-width:0 }
+.position { margin:0 auto; max-width:440px; text-align:center }
+.position img { width:100%; display:block; aspect-ratio:1 }
+.position figcaption { margin:.45rem 0; font-weight:650 }
+.position details { font-size:.86rem; text-align:left; margin-top:.68rem }
+.position code { word-break:break-all; font-size:.81rem; color:var(--muted) }
+.saved-session { display:grid; align-items:start; grid-template-columns:minmax(0,1.5fr) minmax(320px,1fr); gap:var(--gap) }
+.session-details { gap:.8rem; grid-column:1/-1; display:grid; grid-template-columns:minmax(0,1fr) auto }
+.session-details :is(details,small,.help,.problem,.caution) { grid-column:1/-1 }
+.session-details #saved-action { grid-column:1 }
+.session-details dd { max-width:75%; overflow-wrap:anywhere }
+.session-details details { padding:0; border:none; margin:0 }
+.session-preview .row { gap:.65rem }
+#saved-photo { max-height:50vh; background:var(--canvas) }
+#saved-position .position { max-width:40vh }
+.snapshots { padding:.83rem }
+.snapshot { width:100%; display:block; cursor:zoom-in; margin:.75rem 0 }
+.snapshot img,#saved-photo { width:100%; display:block; border-radius:6px; object-fit:contain }
+.snapshot img { max-height:52vh }
+.snapshot:fullscreen { margin:0; background:#111; display:flex; align-items:center }
+.snapshot:fullscreen img { width:100%; height:100%; max-height:none }
+.snapshot img.enlarged { position:fixed; inset:0; width:100vw; height:100dvh; max-height:none; background:#111; z-index:12; cursor:zoom-out }
+.snapshots:has(.snapshot+.snapshot) .snapshot { width:49%; display:inline-block; vertical-align:top }
+.snapshots .snapshot:nth-of-type(2) { margin-left:2% }
+#saved-photo { margin:.75rem 0 }
+#transfer { color:var(--teal); font-weight:600 }
+@media(max-width:1280px) {
+  .feed-head { gap:.5rem; padding:.75rem }
+  .feed-head .segments button { padding-inline:.65rem }
+  .feed-stats>span { gap:.48rem }
+}
+@media(min-width:881px) and (max-height:875px) {
+  main:has(.replay-grid) { padding-top:.7rem }
+  .replay-heading { margin-bottom:.64rem }
+  .replay-heading h1 { font-size:1.48rem }
+  .replay-grid { gap:.88rem }
+  .replay-input,.replay-output,#instructions { gap:.65rem }
+  #instructions,#move-cue { padding:.75rem .85rem }
+  #instructions .choice { font-size:.91rem }
+  #target .position { max-width:clamp(178px,31vh,280px) }
+  #target .position figcaption { margin:.24rem 0 }
+  #target .position details { font-size:.76rem }
+  #instructions button { min-height:2.14rem; font-size:.92rem; padding:.45rem .65rem }
+  .replay-grid .media:not(.expanded):not(:fullscreen) { max-height:44vh }
+  .replay-grid .feed-stats { padding:.5rem }
+  .replay-grid .feed-head { padding:.5rem .75rem }
+}
+@media(max-width:880px) {
+  .saved-session,.session-details { grid-template-columns:minmax(0,1fr) }
+  .collection,.replay-grid { grid-template-columns:minmax(0,1fr); grid-template-rows:none }
+  .collection { grid-template-areas:"feed" "setup" "order" }
+  .collection .guided-feed { grid-area:feed }
+  #session-form { grid-area:setup; gap:1.02rem }
+  .order { grid-area:order }
+  .replay-grid { grid-template-areas:"cue" "photos" "target" "actions" }
+  .replay-input,.replay-output { display:contents }
+  #instructions:has(#lock-progress) { grid-area:target }
+  #target { padding:.55rem }
+  #target .position { max-width:300px }
+}
+@media(max-width:540px) {
+  .feed-head { padding:.6rem; gap:.36rem }
+  .feed-head h2 { font-size:1.08rem }
+  .feed-head .segments button { font-size:.82rem; padding-inline:.59rem }
+  .feed-head .icon-btn { width:1.6rem }
+  .feed-stats { font-size:.82rem; padding-block:.74rem }
+  .feed-stats .icon { width:1.05rem; height:1.05rem }
+  .feed-stats>span { gap:.32rem }
+  .feed-stats>span:first-child { flex:1.4 }
+  .game-row { padding-inline:.85rem; grid-template-columns:1fr 1fr 2.85rem }
+  .replay-heading { gap:.38rem }
+  .replay-grid { gap:.75rem }
+  #move-cue { gap:.41rem; padding:.8rem 1rem }
+  #move-cue h2 { font-size:1.48rem }
+  #move-cue p { font-size:.97rem }
+  .position details { margin-top:.22rem }
+  #target .position { max-width:244px }
+  #instructions { padding:.88rem; gap:.65rem }
+}
+@media(max-width:420px) {
+  .feed-head h2 { flex-basis:100%; font-size:1.15rem }
+  .feed-head .icon-btn { margin-left:auto }
+  .feed-stats .icon { display:none }
+}

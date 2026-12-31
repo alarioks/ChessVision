@@ -1,0 +1,7 @@
+file,split,lighting,game_id,plies,captures,features
+train_01.pgn,train,daylight,a3fa34c664146d4bff818998ed0cedb8c8cc671cfd93bed33a3cc48b96af6d7a,50,16,black_short white_short
+train_02.pgn,train,side_lamp,9f10769489e0edd120381b7befa76b922b0b20d56ca53c96e4b140b56bfc76d3,70,16,black_ep black_long white_short
+train_03.pgn,train,room,9280c66a523252402bf9fdc50528837b6a37a867958a930b00a3213a9e83f64b,60,14,black_short queen white_long
+train_04.pgn,train,room,41b5ddfdc7a06fb0a53d6272f340ae836ad7d0bc7c2c4a5958b786fe0ec17c8b,65,16,black_short underpromotion white_ep white_short
+val_01.pgn,val,daylight,2904e7fbdcb1374e388189eea6ac78f51445829ebadef24ebd4d58de29ea1ac2,43,15,black_long white_long
+val_02.pgn,val,side_lamp,3d93fdb2ef9b7b253a5f508c18e91afb592ba33227b090f9a6f0774c80ba6f3a,61,12,black_ep black_short queen white_short

@@ -7,11 +7,15 @@
   <title>ChessVision · Live inspection</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/lab.css">
+  <link rel="stylesheet" href="/workspace.css">
+  <link rel="stylesheet" href="/collect.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
-  <header class="mast">
-    <div class="wrap mast-inner">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div id="scrim" hidden></div>
+  <aside class="sidebar" id="sidebar" aria-label="ChessVision">
+    <div class="brand-line">
       <a class="brand" href="#live" aria-label="ChessVision home">
         <svg aria-hidden="true" viewBox="0 0 40 36" fill="none">
           <path d="M3 11V5q0-2 2-2h8m14 0h8q2 0 2 2v6M3 25v6q0 2 2 2h8m14 0h8q2 0 2-2v-6" stroke="#008268" stroke-linecap="round" stroke-width="2.65"/>
@@ -19,16 +23,22 @@
         </svg>
         ChessVision
       </a>
-      <nav aria-label="Workspace">
-        <a href="#live">Live inspection</a>
-        <a href="#experiments">Experiments</a>
-      </nav>
+      <button id="close-menu" class="plain icon-btn" aria-label="Close navigation"></button>
+    </div>
+    <nav id="sections" aria-label="Workspace"></nav>
+    <button id="guide" class="plain"></button>
+  </aside>
+  <div id="workspace">
+  <header class="mast">
+    <div class="wrap mast-inner">
+      <button class="plain icon-btn" id="open-menu" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"></button>
+      <div id="breadcrumb"></div>
       <span id="connection"><i class="dot"></i><span>Connecting</span></span>
-      <button id="guide" class="plain"></button>
     </div>
   </header>
   <aside id="return" class="wrap" hidden></aside>
   <main class="wrap" id="main" tabindex="-1"><p role="status">Connecting to the Pi…</p></main>
+  </div>
   <div id="notice" role="status" hidden></div>
   <dialog id="modal" aria-labelledby="modal-title"></dialog>
   <noscript>Enable JavaScript to view the camera and manage experiments.</noscript>

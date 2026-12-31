@@ -14,6 +14,8 @@ import io
 import itertools
 import json
 import logging
+import os
+import sys
 from pathlib import Path
 import re
 import socket
@@ -229,6 +231,38 @@ def manage(key, request):
 
 def respond(request, source, sink):
     op = request["op"]
+    if op in ("model-list", "model-file"):
+        roots = (Path("models"), Path("runs"), Path(".storage/research-guild/runs"))
+        def checked_model(value):
+            if not isinstance(value, str) or len(value) > 500:
+                raise ValueError("Invalid model path.")
+            path = Path(value)
+            if path.is_absolute() or ".." in path.parts or path.suffix.lower() != ".onnx":
+                raise ValueError("Choose an ONNX file from a model folder.")
+            resolved = path.resolve(strict=True)
+            if not any(resolved.is_relative_to(root.resolve()) for root in roots):
+                raise ValueError("Model is outside the available folders.")
+            if not resolved.is_file() or not 0 < resolved.stat().st_size <= recordings.MAX_FILE:
+                raise ValueError("M1 model must be a nonempty ONNX file up to 32 MiB.")
+            return resolved
+        if op == "model-list":
+            files = []
+            for root in roots:
+                if root.is_dir():
+                    for path in root.rglob("*.onnx"):
+                        try:
+                            checked = checked_model(str(path))
+                            files.append({"path": str(path), "bytes": checked.stat().st_size})
+                        except (OSError, ValueError):
+                            continue
+                        if len(files) >= 500:
+                            break
+                if len(files) >= 500:
+                    break
+            return send(sink, {"files": files})
+        model = checked_model(request.get("path"))
+        data = model.read_bytes()
+        return send(sink, {"path": str(request["path"])}, data)
     if op == "list":
         return send(sink, catalog.entries())
     key = catalog.checked(request["id"])

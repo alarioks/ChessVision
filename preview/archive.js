@@ -17,6 +17,8 @@ function versionName(version) {
 }
 
 const titles = {
+  'pilot_games.md': 'Pilot games and special moves', 'label_check.md': 'Square label verification',
+  'guided_recorder.md': 'Guided recorder checks',
   'report.md': 'Analysis report', 'scores.csv': 'Frame scores', 'plot.svg': 'Signal plot',
   'analysis.json': 'Full analysis', 'review.json': 'Review and labels',
   'change_moves.md': 'Guided move findings', 'change_moves_audit.png': 'Capture audit',
@@ -308,8 +310,9 @@ export function archivePage(main, meta, tab, id, reload) {
   const reading = tab === 'file' || tab === 'run';
   const replay = tab === 'replay' && meta.replay;
   const home = !reading && !replay;
+  const study = meta.group === 'reports';
   const back = home ? '#experiments' : base(meta);
-  main.innerHTML = `<a href="${back}" class="back">${icon('back')}${home ? 'Experiments' : 'All results'}</a>
+  main.innerHTML = `<a href="${back}" class="back">${icon('back')}${home ? (study ? 'Reports' : 'Experiments') : 'All results'}</a>
     <div class="row heading archive-title"><h1>${esc(meta.name)}</h1><div class="actions">
       ${home ? manageButton(meta) : ''}
       ${meta.replay && !replay && meta.online ?

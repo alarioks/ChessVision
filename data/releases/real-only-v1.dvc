@@ -1,0 +1,6 @@
+outs:
+- md5: 96ef1cf5db7eaf30c9b34af47db639bb.dir
+  size: 193040
+  nfiles: 3
+  hash: md5
+  path: real-only-v1

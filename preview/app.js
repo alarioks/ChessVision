@@ -1,10 +1,14 @@
-import {$, $$, api, busy, cameraPanel, esc, fmt, guide, icon, notify,
+import {$, api, busy, cameraPanel, esc, fmt, guide, icon, notify,
         picker, ready, setupCamera, state} from './ui.js';
 import {capturePage, recordingPage} from './capture.js';
 import {experimentPage} from './review.js';
 import {archivePage} from './archive.js';
 import {catalogPage, recentExperiments} from './catalog.js';
 import {trashedPage} from './manage.js';
+import {initNavigation, markSection} from './workspace.js';
+import {collectPage} from './collect.js';
+import {gamePanel, setupGame} from './game.js';
+import {deploymentPage} from './deployment.js';
 
 const main = $('#main');
 let page, routing = 0, pending = false, currentView = '';
@@ -15,17 +19,19 @@ function heading(title) {
 }
 
 function livePage() {
-  main.innerHTML = heading('Live inspection') + `<div class="split">
+  main.innerHTML = `<div class="row heading"><div><small>CHESSVISION</small><h1>Live game</h1></div>
+    <a class="button" href="#deployment">${icon('upload')} Models</a></div><div class="live-columns">
     ${cameraPanel()}
-    <aside class="panel checks">
-      <div class="panel-title"><h2>Board checks</h2>
+    ${gamePanel()}</div>
+    <section class="panel checks pipeline-panel">
+      <div class="panel-title"><h2>Pipeline status</h2>
         <button class="plain" id="checks-help" aria-label="Explain board checks">${icon('help')}</button></div>
-      <dl>${[['scan','Markers'],['motion','Motion'],['target','Alignment'],['sun','Lighting'],['pulse','Edge activity']]
+      <dl>${[['scan','Markers'],['motion','Motion'],['target','Alignment'],['sun','Lighting'],['pulse','Edge activity'],['chip','Recognition'],['knight','Game tracking'],['file','PGN']]
         .map(([symbol,label]) => `<div><dt>${icon(symbol)}${label}</dt><dd id="check-${symbol}">—</dd></div>`).join('')}</dl>
-      <h2>Changed squares</h2><p id="changes"></p>
-      <button type="button" class="wide" id="reference">${icon('scan')}Set reference</button>
+      <div class="pipeline-bottom"><div><strong>Change candidates</strong><p id="changes"></p></div>
+      <button type="button" id="reference">${icon('scan')}Set reference</button></div>
       <p class="help" id="reason" hidden></p>
-    </aside></div>
+    </section>
     <div class="row subhead"><h2>Recent experiments</h2><a href="#experiments">View all ${icon('arrow')}</a></div>
     <section id="list"></section>`;
   const list = $('#list');
@@ -39,11 +45,17 @@ function livePage() {
     }
   }).catch(error => { if (!list.childElementCount) list.textContent = error.message; });
   const camera = setupCamera();
+  const game = setupGame();
   $('#checks-help').onclick = guide;
-  $('#reference').onclick = () => picker(state.controls, async empty => {
-    await api('reference', {empty});
-    state.controls = empty;
-  }, true);
+  $('#reference').onclick = () => {
+    if (['active', 'paused'].includes(state.live.game?.state)) {
+      if (confirm('Does the physical board match the recorded position?')) api('reference', {known_game:true})
+        .catch(e => notify(e.message, true));
+    } else picker(state.controls, async empty => {
+      await api('reference', {empty});
+      state.controls = empty;
+    }, true);
+  };
   function check(key, value, level = '') {
     const target = $('#check-' + key);
     target.textContent = value;
@@ -51,6 +63,7 @@ function livePage() {
   }
   return {destroy: camera.destroy, update(s) {
     camera.update(s);
+    game.update(s.game, s);
     const ok = s.fresh && !s.recording;
     const markers = ok ? s.markers?.length : undefined;
     const missing = !ok || markers !== 4;
@@ -64,6 +77,11 @@ function livePage() {
           !ok || s.lighting_ok == null ? 'numeric' : s.lighting_ok ? 'good' : 'warn');
     check('pulse', !ok || s.edge_score == null ? none : (s.edge_warning ? 'High · ' : 'Low · ') + fmt(s.edge_score),
           s.edge_warning ? 'warn' : 'numeric');
+    check('chip', !s.automatic ? 'Off' : s.recognition?.state || 'Waiting',
+          s.recognition?.state === 'error' || s.recognition?.state === 'uncertain' ? 'warn' : '');
+    check('knight', s.game?.state === 'active' ? (s.automatic ? 'Automatic' : 'Manual') :
+          s.game?.state === 'paused' ? 'Paused' : 'Waiting');
+    check('file', s.game?.state && s.game.state !== 'idle' ? 'Saved on Pi' : 'No game');
     $('#changes').textContent = !ok || missing || (s.reference && !s.candidates) ? s.state :
       !s.reference ? 'Set a clear reference to compare the board as you move pieces.' :
       s.candidates.length ? s.candidates.join('  ·  ') : 'No squares above the change threshold.';
@@ -95,14 +113,20 @@ async function route() {
     history.replaceState(null, '', '#archive/' + encodeURIComponent(id));
   }
   currentView = location.href;
-  const live = name === 'live';
-  for (const link of $$('nav a')) {
-    if (live === (link.hash === '#live')) link.setAttribute('aria-current', 'page');
-    else link.removeAttribute('aria-current');
-  }
+  markSection(name, id);
+  showStatus(state.live);
   main.innerHTML = '<p role="status">Opening workspace…</p>';
   try {
-    if (name === 'recording') {
+    if (name === 'deployment') {
+      page = deploymentPage(main);
+    } else if (name === 'collect') {
+      if (!id && busy(state.live) && state.live.job.kind === 'guided') {
+        return location.replace('#collect/' + state.live.job.id);
+      }
+      const data = await api(id && id !== 'sessions' ? 'sessions/' + encodeURIComponent(id) : 'sessions');
+      if (generation !== routing) return;
+      page = collectPage(main, id, data, route);
+    } else if (name === 'recording') {
       if (isCapture(state.live)) page = recordingPage(main);
       else if (state.live.job?.id === id && state.live.job.state === 'failed') {
         notify(state.live.job.message, true);
@@ -121,7 +145,7 @@ async function route() {
         if (name === 'experiment' && meta && !meta.local) return location.replace('#archive/' + meta.id);
         page = name === 'new' ? capturePage(main, meta) : experimentPage(main, meta, tab, route);
       }
-    } else if (live) {
+    } else if (name === 'live') {
       page = livePage();
     } else {
       const library = await api('experiments?quick=1');
@@ -148,14 +172,16 @@ function showStatus(s) {
   flag.className = s.fresh ? 'connected' : 'offline';
   $('span', flag).textContent = s.fresh ? 'Pi connected' : s.disconnected ? 'Disconnected' : 'Camera paused';
   const banner = $('#return');
+  const guided = ['guided', 'session-publish', 'session-remove'].includes(s.job?.kind);
   banner.hidden = !busy(s) || (s.job.kind === 'capture' && location.hash.startsWith('#recording/')) ||
+    (guided && location.hash === '#collect/' + s.job.id) ||
     (s.job.kind === 'replay' && location.hash === '#archive/' + s.job.id + '/replay') ||
     (s.job.kind !== 'capture' && s.job.kind !== 'replay' && location.hash.startsWith('#experiment/' + s.job.id)) || ['reference','refresh'].includes(s.job.kind);
   if (!banner.hidden) {
-    const link = s.job.kind === 'capture' ? '#recording/' + s.job.id :
+    const link = guided ? '#collect/' + s.job.id : s.job.kind === 'capture' ? '#recording/' + s.job.id :
       s.job.kind === 'replay' ? '#archive/' + s.job.id + '/replay' :
       '#experiment/' + s.job.id + (s.job.kind === 'analyze' ? '/analysis' : '/publish');
-    banner.innerHTML = `<a href="${link}">${esc(s.job.message)} · Return to experiment ${icon('arrow')}</a>`;
+    banner.innerHTML = `<a href="${link}">${esc(s.job.message)} · Return to ${guided ? 'session' : 'experiment'} ${icon('arrow')}</a>`;
   }
 }
 
@@ -167,6 +193,7 @@ async function poll() {
     if (token !== state.token) return;
     if (live.empty_controls) state.controls = live.empty_controls.join(' ');
     const old = state.live.job;
+    if (old?.kind === 'guided' && old.token === live.job?.token && old.version > live.job.version) return;
     state.live = live;
     const job = live.job;
     if (!pending) {
@@ -176,7 +203,11 @@ async function poll() {
     } else if (job && !busy(live) && (state.token === job.token ||
               (old?.token === job.token && old.state === 'running'))) {
       state.token = null;
-      notify(job.message, job.state === 'failed');
+      // The saved session and its receipt are already visible. Avoid hiding
+      // the board or the next move with a redundant success notice.
+      if (job.state === 'failed' || !['guided', 'session-publish', 'session-remove'].includes(job.kind)) {
+        notify(job.message, job.state === 'failed');
+      }
       if (job.kind === 'capture' && location.hash.startsWith('#recording/')) {
         location.replace(job.state === 'failed' ? '#new' : '#experiment/' + job.id + '/review');
       } else if (job.kind === 'replay' && job.state === 'complete' &&
@@ -208,6 +239,7 @@ async function poll() {
   }
 }
 
+initNavigation();
 $('#guide').innerHTML = icon('help') + 'Guide';
 $('#guide').onclick = guide;
 window.addEventListener('hashchange', () => { if (pending) route(); });

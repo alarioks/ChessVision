@@ -22,6 +22,13 @@ export const busy = s => s.job?.state === 'running';
 export const ready = s => s.fresh && s.still && s.markers?.length === 4 && s.alignment_error <= 5 && !busy(s);
 export const state = {live: {}, options: {}, controls: '', view: 'camera', token: null};
 const shapes = {
+  menu: 'M3 5h18M3 12h18M3 19h18',
+  eye: 'M2 12Q12 -2 22 12Q12 26 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+  flask: 'M9 3h6M10 3v6L3 19q-1 2 2 2h14q3 0 2-2L14 9V3M7 14h10',
+  chip: 'M5 5h14v14H5zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3M19 9h3m-3 6h3M9 9h6v6H9z',
+  balance: 'M12 3v18M7 21h10M3 6h18M5 6l-4 10q4 4 8 0zm14 0-4 10q4 4 8 0zM1 16h8m6 0h8',
+  cube: 'M12 2 3 7v10l9 5 9-5V7ZM3 7l9 5 9-5m-9 5v10',
+  knight: 'M5 21h14l-1-3H6zM7 18q0-4 6-8l-6 3-3-2 5-7 1-2 3 2q8 1 5 14M10 7h.1',
   file: 'M14 2H5v20h14V7zM14 2v6h5M8 12h8M8 16h6',
   storage: 'M3 6a9 3 0 1 0 18 0a9 3 0 1 0-18 0M3 6v12a9 3 0 0 0 18 0V6M3 12a9 3 0 0 0 18 0',
   plus: 'M5 12h14M12 5v14',
@@ -102,21 +109,24 @@ export function options(items, selected) {
   ).join('');
 }
 
-export function cameraPanel() {
-  return `<section class="feed" aria-label="Preview">
+export function cameraPanel(guided = false) {
+  const switcher = `<div class="segments">
+    <button type="button" data-view="camera">${guided ? '' : icon('camera')} Camera</button>
+    <button type="button" data-view="board">${guided ? '' : icon('grid')} Aligned board</button>
+  </div>`;
+  return `<section class="feed${guided ? ' guided-feed' : ''}" aria-label="Preview">
+    ${guided ? `<div class="feed-head"><h2>Live camera</h2>${switcher}
+      <button id="expand-camera" class="plain icon-btn" type="button" aria-label="Expand preview">${icon('scan')}</button></div>` : ''}
     <div class="media" id="live-media">
       <img alt="Pi camera feed" id="live-image" hidden>
       <div class="cover">Connecting to the camera…</div>
       <span class="live" hidden><i class="dot"></i>LIVE</span>
       <button class="expand icon-btn" type="button" aria-label="Expand preview">${icon('expand')}</button>
     </div>
-    <div class="row toolbar">
-      <div class="segments">
-        <button type="button" data-view="camera">${icon('camera')} Camera</button>
-        <button type="button" data-view="board">${icon('grid')} Aligned board</button>
-      </div>
-      <small id="resolution"></small>
-    </div>
+    ${guided ? `<div class="feed-stats"><span>${icon('scan')}<span id="feed-markers"></span></span>
+      <span>${icon('pulse')}<span id="feed-motion"></span></span>
+      <span>${icon('target')}<span id="feed-alignment"></span></span><small id="resolution" hidden></small></div>` :
+      `<div class="row toolbar">${switcher}<small id="resolution"></small></div>`}
   </section>`;
 }
 
@@ -124,17 +134,27 @@ export function setupCamera() {
   const media = $('#live-media'), image = $('#live-image');
   const cover = $('.cover', media);
   let inFlight = false, lastStamp = null, lastView = '', blob;
-  $('.expand', media).onclick = () => {
+  const expand = $('.expand', media);
+  const toggle = () => {
     if (document.fullscreenElement) document.exitFullscreen();
     else if (media.requestFullscreen) media.requestFullscreen().catch(() => media.classList.toggle('expanded'));
     else media.classList.toggle('expanded');
   };
+  expand.onclick = toggle;
+  const outside = $('#expand-camera');
+  if (outside) outside.onclick = toggle;
   const views = $$('[data-view]');
   for (const button of views) button.onclick = () => {
     state.view = button.dataset.view;
     update(state.live);
   };
   async function update(s) {
+    if (outside) {
+      const ok = s.fresh && !s.recording;
+      $('#feed-markers').textContent = ok ? (s.markers?.length || 0) + ' of 4 markers' : '—';
+      $('#feed-motion').textContent = !ok || !s.has_board ? '—' : s.still ? 'Still' : s.motion >= 3 ? 'Moving' : 'Settling';
+      $('#feed-alignment').textContent = ok && s.alignment_error != null ? fmt(s.alignment_error, 1) + ' px' : '—';
+    }
     const view = s.recording ? 'camera' : state.view;
     for (const button of views) {
       button.setAttribute('aria-pressed', String(view === button.dataset.view));
@@ -244,9 +264,15 @@ export function guide() {
     <div><dt>Pi space free</dt><dd>${size(s.free)}</dd></div></dl>
     <p>After changing the room lighting, reset the camera to lock exposure, white balance and focus again. This clears the live reference. Saved recordings stay intact.</p>
     <button id="refresh-camera" ${busy(s) ? 'disabled' : ''}>${icon('repeat')}Reset camera</button></details>` : '';
-  dialog('Experiment guide', `
-    <p>Follow a complete test here, from checking the board to verifying the archive.</p>
-    <details open><summary>1. Inspect the camera</summary>
+  const collecting = location.hash.startsWith('#collect');
+  dialog('Workspace guide', `
+    <p>Use Collect for guided games and Experiments for timed tests. A clock beside a section means its tools are planned.</p>
+    <details ${collecting ? 'open' : ''}><summary>Record a guided replay</summary>
+      <p>Start with train_01 in daylight. Set up the standard position, check the aligned board and lock it. Keep captured pieces nearby for promotions.</p>
+      <p>Follow the intended board. Wait for stillness, capture and compare the frozen photo with the diagram before accepting. Step away from the board for the entire burst.</p>
+      <p>Retake discards an unaccepted photo. Undo (U) reopens the last decision. Skip (S) leaves a gap for a move you already played. Pause (Q) saves progress. Resume from Sessions without moving the board or camera.</p>
+    </details>
+    <details ${collecting ? '' : 'open'}><summary>1. Inspect the camera</summary>
       <p>Use any known position. Fit all four corner markers in view. Check that a1 appears at the bottom left in Aligned board.</p>
       <p><b>Set reference</b> compares future images with a clear board. Select several truly empty squares on both colours that will stay empty. A new capture uses its own first frame.</p>
       <p><b>Markers</b> locate the playing area. <b>Alignment</b> is their average error in straightened pixels. <b>Still</b> means motion has settled. A stationary hand can still hide a piece.</p>

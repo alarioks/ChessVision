@@ -3,6 +3,7 @@
 set -eu
 unit=chessvision-publisher.service
 action=${1:-start}
+pi_ssh_host=${CHESSVISION_PI_SSH_HOST:-cv-pi}
 case "$action" in
     start|stop|restart) ;;
     *) echo "Usage: sh preview/publisher.sh [start|stop|restart]" >&2; exit 2 ;;
@@ -26,5 +27,9 @@ case "$store" in
     /*) test -d "$store" || { echo "The DVC store directory is unavailable." >&2; exit 1; } ;;
     *) echo "Configure the local m1 DVC store first." >&2; exit 1 ;;
 esac
+dataset_python=${CHESSVISION_DATASET_PYTHON:-"$PWD/.venv/bin/python"}
+if ! test -x "$dataset_python"; then dataset_python="$HOME/Desktop/Programming/ChessVision/.venv/bin/python"; fi
 systemd-run --user --collect --unit="$unit" --setenv="PATH=$PATH" \
+    --setenv="CHESSVISION_DATASET_PYTHON=$dataset_python" \
+    --setenv="CHESSVISION_PI_SSH_HOST=$pi_ssh_host" \
     --working-directory="$PWD" "$(command -v python3)" -u -m tools.lab.publisher worker

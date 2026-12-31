@@ -1,0 +1,6 @@
+outs:
+- md5: ba64fa0fbeed41a10a03ab9754978c20.dir
+  size: 3098634
+  nfiles: 3
+  hash: md5
+  path: real-chesscog-v1

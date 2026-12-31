@@ -1,14 +1,86 @@
-# Run a ChessVision experiment
+# ChessVision workspace
 
-**Try one baseline first.** From the project root on your Mac, run
+From the project root on your Mac, run
 
 ```sh
 sh preview/workspace.sh
 ```
 
-Open [ChessVision](http://localhost:8096). Leave the tunnel terminal open. If an existing tunnel is already working, the command reuses it. **Guide** in the top right explains each stage. The Pi can capture and analyze local recordings with M1 offline. Connect M1 for historical results, reanalysis and publication.
+At startup choose **1 (local network)** or **2 (Tailscale)**. To skip the menu,
+use `sh preview/workspace.sh --local` or `sh preview/workspace.sh --tailscale`.
+Local mode uses `cv-pi-lan` and `cv-m1-lan`; Tailscale mode uses `cv-pi` and
+`cv-m1`. The M1 publisher uses its own `cv-pi` SSH configuration for the
+connection from M1 to Pi.
 
-## First run
+Open [ChessVision](http://localhost:8096). Leave the tunnel terminal open. If an existing tunnel is already working, the command reuses it. The sidebar holds the navigation and **Guide**. On a narrow screen open the menu at the top left. Capture, confirmation and local review work with M1 offline. Connect M1 for historical results, reanalysis and publication.
+
+## Record a live game
+
+1. Set the physical board to the standard starting position. Enter the player
+   names, confirm the starting position and select **Start game**. The digital
+   board shows the trusted record.
+2. **Set reference** captures a clear view and uses squares empty in the recorded
+   position as lighting controls. The physical board must match the record.
+3. With no models selected, enter legal moves manually using SAN (`Nf3`) or
+   UCI (`g1f3`). The app rejects illegal moves. Pause, resume, undo and finish
+   are available. A PGN is saved after each change in `data/live-game/games/`,
+   and **Download PGN** retrieves the current game.
+4. **Deployment** accepts ONNX models from this computer or from `models/`,
+   `runs/` and Guild runs on M1. Specify the task, crop, input layout and
+   preprocessing used for training. The app checks input and output shapes and
+   keeps earlier versions on the Pi for selection. Keras models must be exported
+   to ONNX first. The automatic path requires a visibility model and either an
+   all13 model or an occupancy model plus a piece model.
+5. After selecting models, start the game, set the reference and explicitly
+   enable automatic recognition. The app compares the full board against legal
+   positions and waits for two clear agreeing frames. It verifies lighting using
+   squares empty before and after the candidate. Uncertainty holds the record.
+
+Model scores, visibility detection, confidence thresholds and live performance
+still require testing with the operator's trained models and real games.
+Automatic results are experimental until those checks are complete. Manual
+moves are marked in the PGN.
+
+## Find a tool
+
+| Area | What you can do |
+|---|---|
+| Workspace | Inspect the Pi feed under **Live inspection**. Follow a PGN in **Collect**. Use **Experiments** for timed clips, analysis, the M1 catalog and Trash. |
+| Deployment | Add, select and reselect ONNX model versions for the Pi. |
+
+Training and research use the operator's notebooks and Guild View on M1.
+
+## Record a guided game
+
+If the board or camera shifts, leave the pieces on their current squares and choose **Relock board** between captures. From a paused session use **Relock board and resume**. Show all four markers and hold still for 30 camera frames. Each accepted photo keeps the alignment used when it was taken.
+
+1. Match the physical board to the configured measurements. The playing area excludes the border. In **Live inspection → Aligned board** check that a1 is at bottom left. Hold the board and camera fixed throughout one session.
+2. Open [Collect → Guided replay](http://localhost:8096/#collect). Start with **train_01** in daylight. Set up the standard starting position. See the [six-game guide](../results/step-6-data/pilot_games.md) for the full order and special moves. Each game already has a lighting assignment and split. A ply is one player's move.
+3. Set the session name, camera position and chess set. Leave **Photos per position** at one for the first check. Two or three photos form a burst with about a second between photos. Keep your hands clear throughout the burst.
+4. Confirm setup and choose **Lock board**. The Pi takes 30 observations, saves the calibration and camera settings, and resets the old live reference. Check any highlighted middle-rank warnings. The check compares square centres with other squares of the same colour. It can miss a piece or flag a shadow.
+5. At **Starting position**, choose **Capture position**. This freezes the exact full-resolution JPEG in memory. Inspect it beside the diagram. Open a photo to enlarge it. If a hand, blur or misplaced piece is visible, use **Retake** and correct the position. When every photo is correct, tick the confirmation and choose **Accept & continue**. This saves ply 0.
+6. Play only the displayed move. Read the extra piece instructions for castling, en passant and promotion. Wait for **Still** or capture manually if movement detection stalls. Confirm each position as above. Motion and empty-square checks provide hints. The operator verifies the physical position.
+7. **Undo** (`U`) reopens the previous decision. Arrange the board to match the diagram. The withdrawn photos stay in the history and leave the active CSV. **Skip** (`S`) records a missing photo for a move already played. Subsequent labels retain their original ply numbers. Setup cannot be skipped. **Pause** (`Q`) keeps accepted frames and discards unconfirmed photos. Resume from [Sessions](http://localhost:8096/#collect/sessions) with the same camera, calibration and board placement. Reopening the browser during recording also works.
+8. After the last move use **Pause**. In **Collect → Sessions**, open the session and choose **Run sync check**. Inspect suspicious photos beside their intended boards. Review decisions are optional for archiving. For a retake, resume, undo back to the affected ply, restore the physical position and replay from there. Rerun the check after editing. Resume and choose **Finish session** when satisfied. This closes editing. Browse saved positions with the arrows or photo selector. Check skipped plies, assigned split and storage use. Confirm **Publish to M1** to archive the original session. M1 checks the files after a fresh DVC restore. The Pi keeps a receipt. **Remove Pi copy** is a separate, confirmed action that ends local photo review.
+
+The check compares consecutive photos using squares empty in both expected positions to estimate lighting. A matching change cannot identify the piece. Review each photo during capture. Exclusions are stored in the session’s `sync.json` for downstream dataset builders. For a read-only CLI report on the host with the photos, use `python -m tools.check_session SESSION_ID` from the repo root. Exit code 1 indicates outstanding review.
+
+Check the first physical game with the Step 6.5 sync review before collecting the other five. Until then, keep its Pi copy for review. Archiving a recording does not release it as a training dataset.
+
+### Terminal recording
+
+On the Pi, run from the repository root. Use the browser preview through the same tunnel.
+
+```sh
+.venv/bin/python -m tools.record_game --pgn games/train_01.pgn \
+  --session "Daylight 01" --lighting daylight --position Fixed --set "35 mm board"
+```
+
+The command shares the workspace camera. If the service is stopped, running the command on the Pi starts a temporary loopback workspace for the duration of the command. Use `--samples 2` or `--samples 3` for bursts. Resume a paused game with `.venv/bin/python -m tools.record_game --resume <session-id>` using the ID in **Session details**. A different standard-start PGN can be supplied. A renamed pilot keeps its game ID and split. Other games start unassigned.
+
+Each Pi session lives under `data/sessions/<id>/`. The journal in `session.json` tracks the game ID, camera position, lighting, split, chess set, skipped plies, withdrawn decisions and resumes. `game.pgn`, `board.json`, `intrinsics.json` and `camera.json` preserve the score and setup. In `frames.csv`, map `frame` to `frames/{frame:04d}.jpg` and `ply` to the position after the move. The time is UTC. JPEG quality is 95. Bursts repeat the same ply. Undo can leave gaps in the frame numbers. Only active CSV rows are candidates for downstream labels.
+
+## Run a timed experiment
 
 1. Set up any known chess position. Keep the board and camera fixed. Check that **Markers** reads **4 of 4** and **Motion** settles to **Still**. In **Aligned board**, verify that a1 is at bottom left.
 2. Choose **New experiment**, name it `Baseline 01` and select **Baseline**. The test fixes the length at 30 seconds.
@@ -130,4 +202,14 @@ ssh cv-pi 'cd ~/ChessVision && sh preview/live.sh stop'
 ssh cv-m1 'cd ~/ChessVision && sh preview/publisher.sh stop'
 ```
 
-Only one app can own the camera. Finish the separate guided-move capture before starting this workspace. The workspace launcher stops the ordinary preview camera process. To switch back to the ordinary Docker preview, stop the workspace on the Pi, stop any existing ordinary preview with `sh preview/run.sh stop`, then run `sh preview/run.sh`. That launcher starts `tools.preview_camera` itself. The web workspace uses `tools.live_preview` instead.
+Only one app can own the camera. The older Step 5.9 command `tools.guided_moves` still runs separately. Finish that command before starting the workspace. Step 6 **Collect** shares the workspace feed. The workspace launcher stops the ordinary preview camera process. To switch back to the ordinary Docker preview, stop the workspace on the Pi, stop any existing ordinary preview with `sh preview/run.sh stop`, then run `sh preview/run.sh`. That launcher starts `tools.preview_camera` itself. The web workspace uses `tools.live_preview`.
+
+## Import a dataset source on M1
+
+Open **Datasets → Sources**. Choose **From guided recordings** to index a finished M1 session. The source records the original session pointer and frame IDs, including geometry after a relock. **Import synthetic** lists packages in `.storage/dataset-inbox/<source-id>/` on M1. Use lowercase letters, numbers, underscores and hyphens in the source ID. Review the dataset terms before staging a third-party collection. Keep original splits.
+
+Each package contains images and a UTF-8 `source.json`. Supply `name`, `version`, `origin`, `license` and a `samples` list. For project renders also supply a `generator` object with revision, seed and scene settings. Each sample needs a unique `id`, relative image `file`, its `sha256`, original `split`, and either `fen` or `pieces` (a map such as e1 to K using FEN piece symbols). Optional `corners` are the outer playing-grid corners keyed by a8, h8, h1 and a1, with image coordinates [x,y]. Keep corner labels attached to their physical squares when rotating a board. Missing corners allow image and label inspection only. The synthetic adapter preserves optional camera metadata and currently supports flat crops only. Use `uncertain: true` to exclude a sample explicitly.
+
+Select **Inspect source**, check the labelled preview and sample selector, then expand **Class counts and rejected samples**. Uppercase pieces are white, lowercase are black, and a dash denotes empty. **Register and verify on M1** stores accepted images and original annotations for synthetic sources, or a reference index for guided recordings. It pushes to M1 DVC and verifies an independent restore. Repeating the same import returns the same ID. Registered sources can be previewed below the selector. Dataset release and training are separate operations.
+
+The two-position, project-generated orientation and capture example is an import fixture. Its split is `fixture`. To reproduce the staging package on M1, run `python -m tools.synthetic_import_example` once in the vision environment. The M1 publisher selects the worker interpreter via `CHESSVISION_DATASET_PYTHON` when configured.

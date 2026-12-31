@@ -2,6 +2,7 @@ import {$, $$, api, date, esc, icon, notify, state} from './ui.js';
 
 const activeFilters = {scope: 'experiment', search: '', test: ''};
 const trashFilters = {scope: 'experiment', search: '', test: ''};
+const reportFilters = {scope: 'reports', search: '', test: ''};
 const groups = {experiment: 'Experiments', support: 'Supporting data', reports: 'Study reports'};
 
 export function category(item) {
@@ -47,8 +48,8 @@ export function recentExperiments(library) {
   return table(rows.slice(0, 4), empty);
 }
 
-export function catalogPage(initial, trash = false) {
-  const filters = trash ? trashFilters : activeFilters;
+export function catalogPage(initial, trash = false, reportsOnly = false) {
+  const filters = reportsOnly ? reportFilters : trash ? trashFilters : activeFilters;
   let library = initial, refreshing = false;
   const area = $('#list');
   const render = () => {
@@ -58,11 +59,11 @@ export function catalogPage(initial, trash = false) {
     const counts = Object.fromEntries(Object.keys(groups).map(key =>
       [key, key === 'reports' ? reports.length : items.filter(item => item.group === key).length]));
     area.innerHTML = `<div class="row catalog-line">
-      <div class="segments scopes" role="group" aria-label="Library sections" ${trash ? 'hidden' : ''}>
+      <div class="segments scopes" role="group" aria-label="Library sections" ${trash || reportsOnly ? 'hidden' : ''}>
       ${Object.entries(groups).map(([key, label]) =>
         `<button data-group="${key}" aria-pressed="${filters.scope === key}">${label} <span>${counts[key]}</span></button>`).join('')}
       </div>
-      <div class="sync">${trash ? '' : `<a href="#trash">Trash${deleted.length ? ' (' + deleted.length + ')' : ''}</a>`}<span class="${m1.online ? 'connected' : 'warn'}"><i class="dot"></i>
+      <div class="sync">${trash || reportsOnly ? '' : `<a href="#trash">Trash${deleted.length ? ' (' + deleted.length + ')' : ''}</a>`}<span class="${m1.online ? 'connected' : 'warn'}"><i class="dot"></i>
         ${m1.online ? 'M1 connected' : 'M1 offline'}</span>
         <button id="reload" class="plain link">${icon('repeat')}Refresh</button></div></div>
       ${m1.online ? '' : `<p class="caution">${m1.updated_at ?

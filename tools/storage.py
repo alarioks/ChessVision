@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -12,7 +13,7 @@ import sys
 
 CATALOG = Path("storage/catalog")
 INCOMING = Path(".storage/incoming")
-PI = "cv-pi"
+PI = os.environ.get("CHESSVISION_PI_SSH_HOST", "cv-pi")
 PI_ROOT = "ChessVision"
 ROOTS = ("data/sessions", "data/setup", "data/experiments", "data/releases",
          "data/calibration", "runs", "models", "results/step-4-board-geometry")

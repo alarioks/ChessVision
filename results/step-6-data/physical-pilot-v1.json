@@ -1,0 +1,61 @@
+{
+  "builder_blob": "12fae4f9de102557fcc8eaace6e340d1102a10bf",
+  "class_counts": {
+    "train": {
+      "B": 496,
+      "K": 300,
+      "N": 352,
+      "P": 2014,
+      "Q": 224,
+      "R": 491,
+      "b": 450,
+      "empty": 11390,
+      "k": 300,
+      "n": 347,
+      "p": 2059,
+      "q": 233,
+      "r": 544
+    },
+    "val": {
+      "B": 140,
+      "K": 106,
+      "N": 100,
+      "P": 745,
+      "Q": 81,
+      "R": 204,
+      "b": 127,
+      "empty": 4038,
+      "k": 106,
+      "n": 115,
+      "p": 743,
+      "q": 81,
+      "r": 198
+    }
+  },
+  "classes": [
+    "empty",
+    "P",
+    "N",
+    "B",
+    "R",
+    "Q",
+    "K",
+    "p",
+    "n",
+    "b",
+    "r",
+    "q",
+    "k"
+  ],
+  "frames": {
+    "train": 300,
+    "val": 106
+  },
+  "hashes": {
+    "manifest.csv": "f13cbbc0f137c7baca26fa2b292e2e80a5fe89780548d21638a3053437c480dc",
+    "sources.json": "1d43e5a87195fffe5b8db43378c008b98c082908d7b218c03cd795b549253bc2",
+    "split.json": "2611a4b389d1772678f4a145b1ab2d9efaecc189a68e7e522ff33c091387b7cc"
+  },
+  "id": "physical-pilot-v1",
+  "unique_images": 406
+}

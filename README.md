@@ -48,7 +48,7 @@ From the project root on the computer with the browser, run
 sh preview/workspace.sh
 ```
 
-Open [ChessVision](http://localhost:8096) and choose **Guide**. The [experiment walkthrough](preview/README.md) covers the seven guided tests, custom captures, interpreting results and starting each service independently.
+Open [ChessVision](http://localhost:8096) and choose **Guide**. [Collect](http://localhost:8096/#collect) pairs a physical replay with a PGN. The operator checks the captured photo against the intended board before accepting it. [Experiments](http://localhost:8096/#experiments) holds timed recordings, review and reanalysis. [Reports](http://localhost:8096/#reports) opens study results on demand. The [workspace guide](preview/README.md) covers recording, publication, service setup and the research workflow.
 
 ```mermaid
 flowchart LR
@@ -86,4 +86,7 @@ Open [Experiments](http://localhost:8096/#experiments) to search historical capt
 
 Study and compare published methods, then test each design decision against recorded evidence. See the [literature comparison](literature/matrix.md). Split by recording session or game before cropping or augmentation. Use validation for choices and reserve a final held-out test set. Distinguish reference models from the Pi deployment model, and measure inference latency and memory on the Pi. Record data identity, code revision, configuration, environment and evaluation results for each experiment.
 
-OpenCV handles image geometry and pixel comparisons; python-chess supplies chess rules and PGN; PyTorch supports model training. Models must be evaluated for the board, pieces and lighting conditions covered by the data.
+OpenCV handles image geometry and pixel comparisons; python-chess supplies chess rules and PGN; TensorFlow supports the notebook training workflow. Models must be evaluated for the board, pieces and lighting conditions covered by the data.
+
+Model research code and notebooks live in [models](models/README.md). Training
+and dataset storage run on M1, and model deployment targets the Pi.
